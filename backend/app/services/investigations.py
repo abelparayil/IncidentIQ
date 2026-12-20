@@ -2,22 +2,28 @@
 
 import time
 import uuid
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.ai.chat import ChatProvider
 from app.ai.prompts import PROMPT_VERSION
 from app.ai.provider import EmbeddingProvider
 from app.ai.workflow import investigate
-from app.errors import AppError, NotFoundError
+from app.errors import AppError, DailyLimitError, NotFoundError
 from app.extensions import db
 from app.models import Investigation
 from app.schemas import InvestigationCreate, ListQuery
 
 
 def create_investigation(
-    data: InvestigationCreate, embeddings: EmbeddingProvider, chat: ChatProvider
+    data: InvestigationCreate,
+    embeddings: EmbeddingProvider,
+    chat: ChatProvider,
+    daily_limit: int | None = None,
 ) -> Investigation:
+    if daily_limit is not None:
+        _check_daily_limit(daily_limit)
     record = Investigation(
         **data.model_dump(), chat_model=chat.model, prompt_version=PROMPT_VERSION
     )
@@ -32,6 +38,16 @@ def create_investigation(
     record.status, record.result = report.status, report.model_dump(mode="json")
     _save(record, started)
     return record
+
+
+def _check_daily_limit(limit: int) -> None:
+    """Protects the AI quota. Simultaneous requests can exceed it slightly, which is fine here."""
+    since = datetime.now(UTC) - timedelta(days=1)
+    recent = select(func.count()).where(Investigation.created_at > since)
+    if db.session.scalar(recent) >= limit:
+        raise DailyLimitError(
+            "This demo has reached its daily limit. Saved reports are still available in History."
+        )
 
 
 def _save(record: Investigation, started: float) -> None:

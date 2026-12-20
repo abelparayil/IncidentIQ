@@ -1,0 +1,20 @@
+# Render Blueprint: one free web service. The database is a separate free Neon project.
+services:
+  - type: web
+    name: incidentiq
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: AI_PROVIDER
+        value: gemini
+      - key: DAILY_INVESTIGATION_LIMIT
+        value: "30"
+      # sync: false means Render asks for the value, so no secret is stored in this repository.
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: DEMO_ACCESS_CODE
+        sync: false

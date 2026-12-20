@@ -19,7 +19,9 @@ def _to_json(record: Investigation) -> dict[str, object]:
 def create_investigation() -> tuple[dict[str, object], int]:
     data = InvestigationCreate.model_validate(request.get_json())
     ai = current_app.extensions
-    return _to_json(service.create_investigation(data, ai["embeddings"], ai["chat"])), 201
+    limit = current_app.config.get("DAILY_INVESTIGATION_LIMIT")
+    record = service.create_investigation(data, ai["embeddings"], ai["chat"], limit)
+    return _to_json(record), 201
 
 
 @bp.get("")

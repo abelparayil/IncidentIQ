@@ -51,6 +51,10 @@ export function InvestigatePage() {
         Paste a synthetic error log. The report suggests possible causes from your runbooks and
         past incidents. It does not confirm a cause.
       </p>
+      <p className="notice">
+        Use made-up data only, never real company logs. Text you enter is saved here and may be sent
+        to Google Gemini, which can use it to improve its products.
+      </p>
       <form onSubmit={handleSubmit} noValidate>
         <Field name="error_log" label="Error log" error={errors.error_log} rows={10} />
         <Field name="service" label="Service (optional)" error={errors.service} />

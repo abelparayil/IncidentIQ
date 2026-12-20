@@ -42,6 +42,9 @@ citation is real, not that it supports the claim.
 
 ## What went wrong
 
+- **The timeout fix is not reliable.** Later the same day, a prompt v3 run of case 1 again offered pool
+  exhaustion as a second possible cause. One run per case hides this kind of variation. That report ships
+  unchanged as one of the demo examples.
 - **Provider reliability.** In the first attempt, 7 of 10 cases failed with `PROVIDER_UNAVAILABLE`, one
   of them after 110 seconds. It recovered within minutes. The script did not record the cause then; it
   does now.

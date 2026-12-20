@@ -1,0 +1,12 @@
+.git
+.env
+docs
+evals
+**/node_modules
+**/dist
+**/.venv
+**/.pgdata
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+backend/tests

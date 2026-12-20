@@ -1,4 +1,4 @@
-# Local demo only: no authentication, so the one published port is bound to this machine.
+# Local demo: without DEMO_ACCESS_CODE there is no protection, so the port is bound to this machine.
 services:
   db:
     image: pgvector/pgvector:0.8.7-pg16-trixie
@@ -14,14 +14,16 @@ services:
       retries: 30
 
   backend:
-    build: backend
+    build: .
     env_file: .env # AI_PROVIDER, GOOGLE_API_KEY, LLM_MODEL
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/incidentiq
+    ports:
+      - "127.0.0.1:8080:8000"
     depends_on:
       db:
         condition: service_healthy
-    healthcheck: # passes once migrations have finished and the API answers
+    healthcheck: # passes once wsgi.py has migrated, seeded and started serving
       test:
         - CMD
         - python
@@ -29,15 +31,7 @@ services:
         - import urllib.request as r; r.urlopen("http://127.0.0.1:8000/api/health", timeout=2)
       interval: 2s
       timeout: 5s
-      retries: 30
-
-  web:
-    build: frontend
-    ports:
-      - "127.0.0.1:8080:80"
-    depends_on:
-      backend:
-        condition: service_healthy
+      retries: 60
 
 volumes:
   db-data:

@@ -1,7 +1,5 @@
 """Developer commands, run as `flask --app app <command>`."""
 
-import json
-from pathlib import Path
 from typing import TextIO
 
 import click
@@ -9,11 +7,9 @@ from flask import Flask, current_app
 
 from app.ai.retrieval import search_chunks
 from app.ai.workflow import investigate
-from app.errors import AppError, ConflictError
-from app.schemas import DocumentCreate, IncidentCreate
-from app.services import documents, incidents
-
-DEMO_DATA = Path(__file__).parent.parent / "seeds" / "demo.json"
+from app.errors import AppError
+from app.seeding import seed_all
+from app.services import documents
 
 
 def register_commands(app: Flask) -> None:
@@ -47,18 +43,12 @@ def register_commands(app: Flask) -> None:
 
     @app.cli.command("seed")
     def seed() -> None:
-        """Add the synthetic demo incidents and runbooks, skipping any already present."""
-        data = json.loads(DEMO_DATA.read_text(encoding="utf-8"))
-        provider = current_app.extensions["embeddings"]
-        added = 0
+        """Add the synthetic demo data, skipping any already present."""
         try:
-            for item in data["incidents"]:
-                added += _added(incidents.create_incident, IncidentCreate(**item))
-            for item in data["documents"]:
-                added += _added(documents.create_document, DocumentCreate(**item), provider)
+            added = seed_all(current_app.extensions["embeddings"])
         except AppError as exc:
-            raise click.ClickException(f"{exc.message} ({added} added before this)") from exc
-        click.echo(f"Added {added} of {len(data['incidents']) + len(data['documents'])} records")
+            raise click.ClickException(exc.message) from exc
+        click.echo(f"Added {added} records")
 
     @app.cli.command("reindex")
     def reindex() -> None:
@@ -69,11 +59,3 @@ def register_commands(app: Flask) -> None:
         except AppError as exc:
             raise click.ClickException(exc.message) from exc
         click.echo(f"Re-embedded {count} document(s) with {provider.model}")
-
-
-def _added(create, *args) -> bool:
-    try:
-        create(*args)
-    except ConflictError:
-        return False
-    return True

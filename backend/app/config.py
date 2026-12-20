@@ -1,9 +1,12 @@
 """Application settings, read from environment variables."""
 
 import os
+import re
 
 from app.ai.chat import ChatProvider, GeminiChat, MockChat
 from app.ai.provider import EmbeddingProvider, GeminiEmbeddings, MockEmbeddings
+
+MIN_CODE_LENGTH = 16
 
 
 class ConfigError(RuntimeError):
@@ -18,7 +21,18 @@ def _require(name: str) -> str:
 
 
 def load_config() -> dict[str, object]:
-    return {"SQLALCHEMY_DATABASE_URI": _require("DATABASE_URL")}
+    # Hosts give out postgresql:// addresses; SQLAlchemy also needs the driver name.
+    url = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", _require("DATABASE_URL"))
+    code = os.environ.get("DEMO_ACCESS_CODE", "").strip()
+    # Render sets RENDER itself. Refuse to start there unprotected or with a guessable code.
+    if (code or os.environ.get("RENDER")) and len(code) < MIN_CODE_LENGTH:
+        raise ConfigError(f"DEMO_ACCESS_CODE needs at least {MIN_CODE_LENGTH} characters")
+    limit = os.environ.get("DAILY_INVESTIGATION_LIMIT", "").strip()
+    return {
+        "SQLALCHEMY_DATABASE_URI": url,
+        "DEMO_ACCESS_CODE": code,
+        "DAILY_INVESTIGATION_LIMIT": int(limit) if limit else None,
+    }
 
 
 # The larger Flash models timed out on the free tier when tested (2026-12-20).

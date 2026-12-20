@@ -21,6 +21,11 @@ class AppError(Exception):
         self.details = details or {}
 
 
+class AccessDeniedError(AppError):
+    status = 401
+    code = "ACCESS_CODE_REQUIRED"
+
+
 class NotFoundError(AppError):
     status = 404
     code = "NOT_FOUND"
@@ -29,6 +34,11 @@ class NotFoundError(AppError):
 class ConflictError(AppError):
     status = 409
     code = "CONFLICT"
+
+
+class DailyLimitError(AppError):
+    status = 429
+    code = "DAILY_LIMIT_REACHED"
 
 
 class ProviderUnavailableError(AppError):

@@ -1,0 +1,301 @@
+[
+  {
+    "chat_model": "gemini-3.5-flash-lite",
+    "created_at": "2026-12-20T19:09:42.338379Z",
+    "duration_ms": 5082,
+    "environment": null,
+    "error_code": null,
+    "error_log": "2026-01-12T09:00:00Z ERROR service=UnknownService\nSubsystem QZX-999 reported status X7. No other details available.",
+    "id": "23e9b93d-9dfe-40be-a8db-16b887aba2ff",
+    "prompt_version": "3",
+    "result": {
+      "evidence": [
+        {
+          "excerpt": "For undefined-column or missing-relation SQL errors after deployment, compare the applied schema revision with the application version. Verify migration execution and database target. Use reviewed migrations and an approved rollback/recovery plan. Do not automatically drop tables, reset databases or apply destructive schema changes. A missing column may also mean the wrong database was selected.",
+          "id": "DOC:354a2ac2-76f8-44ea-8a10-3f299ccb1476",
+          "kind": "document",
+          "section": null,
+          "source_id": "caf46982-d8a6-4c99-92d7-a4bf3aec6237",
+          "title": "KB-05 — Database migration checklist"
+        },
+        {
+          "excerpt": "For duplicate order or notification processing, capture correlation ID, message ID and the number of attempts. Many message systems may redeliver; a repeated delivery is not necessarily an upstream bug. Verify idempotency keys, unique constraints and transaction boundaries. Avoid assuming exactly-once processing. Confirm whether side effects occurred before retrying a failed handler.",
+          "id": "DOC:c2d32af5-7307-4198-a7ee-8ab3f064a09d",
+          "kind": "document",
+          "section": null,
+          "source_id": "9b43b1d5-6c9f-4e6d-882b-f7bf01deb900",
+          "title": "KB-06 — Background processing and duplicate delivery"
+        },
+        {
+          "excerpt": "For outbound HTTP 502/503/504 or timeout, identify the affected dependency and inspect its health and latency. Compare client timeout with dependency latency. Verify DNS and connectivity in the relevant environment. Retry only idempotent operations (or those using a verified idempotency key) with bounded backoff. An isolated 503 does not establish a deployment regression; correlate with deployment history and dependency metrics.",
+          "id": "DOC:53348e39-c665-46c3-9854-2041f737c230",
+          "kind": "document",
+          "section": null,
+          "source_id": "2d5b6115-5d56-4026-b14b-d239dee17029",
+          "title": "KB-02 — HTTP dependency failures"
+        },
+        {
+          "excerpt": "For a browser API failure, inspect Network and Console panels. Distinguish an HTTP error response from a blocked request, DNS failure or browser CORS preflight error. Verify the environment's API base URL and expected origin. Configure the backend to allow the exact intended frontend origin; do not add a wildcard to solve authenticated requests. Reproduce the API request outside the browser to isolate browser restrictions. Never bypass browser security as a fix.",
+          "id": "DOC:d4c5d465-76b4-4647-a052-cedd2cf65d5f",
+          "kind": "document",
+          "section": null,
+          "source_id": "d4adb13d-11f8-4220-86b0-cf4f03208665",
+          "title": "KB-04 — React frontend API troubleshooting"
+        }
+      ],
+      "hypotheses": [],
+      "missing_information": [
+        "Collect detailed subsystem logs or stack traces for subsystem QZX-999.",
+        "Identify the service name corresponding to UnknownService.",
+        "Gather metrics or event records associated with status code X7."
+      ],
+      "recommended_actions": [],
+      "status": "insufficient_evidence",
+      "summary": "The provided error log contains a generic message from an unknown service and subsystem reporting status X7 with no additional details. None of the available evidence documents match the specific symptoms or error described in the log.",
+      "trace": [
+        {
+          "duration_ms": 727,
+          "fallback": false,
+          "outcome": "ok",
+          "query": "Subsystem QZX-999 reported status X7",
+          "result_count": 4,
+          "tool": "search_knowledge_base"
+        },
+        {
+          "duration_ms": 11,
+          "fallback": false,
+          "outcome": "ok",
+          "query": "Subsystem QZX-999 status X7",
+          "result_count": 0,
+          "tool": "search_similar_incidents"
+        }
+      ]
+    },
+    "service": "UnknownService",
+    "status": "insufficient_evidence"
+  },
+  {
+    "chat_model": "gemini-3.5-flash-lite",
+    "created_at": "2026-12-20T19:09:45.653582Z",
+    "duration_ms": 3541,
+    "environment": null,
+    "error_code": null,
+    "error_log": "2026-01-11T12:00:00Z ERROR service=OrderService env=staging\nPOST /api/orders failed following simulated deployment\nPostgreSQL error 42703: column \"order_reference\" does not exist\nrequest_id=demo-002",
+    "id": "e5a6dd34-64ed-4e0c-a049-00fc85b563b3",
+    "prompt_version": "3",
+    "result": {
+      "evidence": [
+        {
+          "excerpt": "For undefined-column or missing-relation SQL errors after deployment, compare the applied schema revision with the application version. Verify migration execution and database target. Use reviewed migrations and an approved rollback/recovery plan. Do not automatically drop tables, reset databases or apply destructive schema changes. A missing column may also mean the wrong database was selected.",
+          "id": "DOC:354a2ac2-76f8-44ea-8a10-3f299ccb1476",
+          "kind": "document",
+          "section": null,
+          "source_id": "caf46982-d8a6-4c99-92d7-a4bf3aec6237",
+          "title": "KB-05 — Database migration checklist"
+        },
+        {
+          "excerpt": "For duplicate order or notification processing, capture correlation ID, message ID and the number of attempts. Many message systems may redeliver; a repeated delivery is not necessarily an upstream bug. Verify idempotency keys, unique constraints and transaction boundaries. Avoid assuming exactly-once processing. Confirm whether side effects occurred before retrying a failed handler.",
+          "id": "DOC:c2d32af5-7307-4198-a7ee-8ab3f064a09d",
+          "kind": "document",
+          "section": null,
+          "source_id": "9b43b1d5-6c9f-4e6d-882b-f7bf01deb900",
+          "title": "KB-06 — Background processing and duplicate delivery"
+        },
+        {
+          "excerpt": "A SQL command timeout means the operation exceeded its allowed time; it does not by itself identify why. Record service, endpoint, request time, database command duration and whether other requests fail. Check query execution duration, blocking sessions and resource saturation. Review recent query/schema changes. Connection acquisition failures can also arise when a pool is exhausted; distinguish connection acquisition errors from SQL command timeouts before attributing a cause. Avoid increasing timeouts before measuring underlying behavior. Escalate to database owner where necessary.",
+          "id": "DOC:fc0ed45a-904c-4ba0-a14d-b7c996fa081f",
+          "kind": "document",
+          "section": null,
+          "source_id": "1e7f4bf9-5ef8-4f87-85cb-b49923b0db55",
+          "title": "KB-01 — SQL timeout triage"
+        },
+        {
+          "excerpt": "For outbound HTTP 502/503/504 or timeout, identify the affected dependency and inspect its health and latency. Compare client timeout with dependency latency. Verify DNS and connectivity in the relevant environment. Retry only idempotent operations (or those using a verified idempotency key) with bounded backoff. An isolated 503 does not establish a deployment regression; correlate with deployment history and dependency metrics.",
+          "id": "DOC:53348e39-c665-46c3-9854-2041f737c230",
+          "kind": "document",
+          "section": null,
+          "source_id": "2d5b6115-5d56-4026-b14b-d239dee17029",
+          "title": "KB-02 — HTTP dependency failures"
+        },
+        {
+          "excerpt": "Symptoms: Undefined column order_reference after simulated release\nRoot cause: Schema migration not applied in staging\nResolution: Applied reviewed migration to correct DB and verified version",
+          "id": "INC:0836659e-d8e4-433b-ad02-ff4bd46a7658",
+          "kind": "incident",
+          "section": null,
+          "source_id": "0836659e-d8e4-433b-ad02-ff4bd46a7658",
+          "title": "INC-0024: Missing database column"
+        }
+      ],
+      "hypotheses": [
+        {
+          "evidence_ids": [
+            "DOC:354a2ac2-76f8-44ea-8a10-3f299ccb1476",
+            "INC:0836659e-d8e4-433b-ad02-ff4bd46a7658"
+          ],
+          "rationale": "The exact error regarding a missing database column after a deployment closely matches past incidents where a required schema migration had not been executed on the target database.",
+          "title": "Schema migration not applied in staging",
+          "verification_steps": [
+            "Compare the applied schema revision with the application version.",
+            "Verify whether migration execution successfully ran against the staging database target."
+          ]
+        },
+        {
+          "evidence_ids": [
+            "DOC:354a2ac2-76f8-44ea-8a10-3f299ccb1476"
+          ],
+          "rationale": "A missing column error can also occur if the application instance is pointed at an incorrect or outdated database instance where migrations have not been applied.",
+          "title": "Connected to the wrong database target",
+          "verification_steps": [
+            "Check the database connection configuration for the staging environment.",
+            "Confirm that the application is pointing to the intended database instance."
+          ]
+        }
+      ],
+      "missing_information": [],
+      "recommended_actions": [
+        "Review applied migration versions against the current application build.",
+        "Verify database target connection strings for the staging environment."
+      ],
+      "status": "completed",
+      "summary": "The error log indicates a PostgreSQL error 42703 stating that the column order_reference does not exist during an OrderService POST request following a simulated deployment.",
+      "trace": [
+        {
+          "duration_ms": 418,
+          "fallback": false,
+          "outcome": "ok",
+          "query": "PostgreSQL error 42703 column order_reference does not exist OrderService",
+          "result_count": 4,
+          "tool": "search_knowledge_base"
+        },
+        {
+          "duration_ms": 20,
+          "fallback": false,
+          "outcome": "ok",
+          "query": "PostgreSQL error 42703 order_reference does not exist",
+          "result_count": 1,
+          "tool": "search_similar_incidents"
+        }
+      ]
+    },
+    "service": "OrderService",
+    "status": "completed"
+  },
+  {
+    "chat_model": "gemini-3.5-flash-lite",
+    "created_at": "2026-12-20T19:09:48.648566Z",
+    "duration_ms": 3126,
+    "environment": null,
+    "error_code": null,
+    "error_log": "2026-01-10T10:02:01Z ERROR service=OrderService env=staging\nGET /api/orders returned 500\nSystem.Data.SqlClient.SqlException: Execution Timeout Expired.\nrequest_id=demo-001 elapsed_ms=30014",
+    "id": "635ab436-0530-49aa-b0e9-f108fe569f7b",
+    "prompt_version": "3",
+    "result": {
+      "evidence": [
+        {
+          "excerpt": "A SQL command timeout means the operation exceeded its allowed time; it does not by itself identify why. Record service, endpoint, request time, database command duration and whether other requests fail. Check query execution duration, blocking sessions and resource saturation. Review recent query/schema changes. Connection acquisition failures can also arise when a pool is exhausted; distinguish connection acquisition errors from SQL command timeouts before attributing a cause. Avoid increasing timeouts before measuring underlying behavior. Escalate to database owner where necessary.",
+          "id": "DOC:fc0ed45a-904c-4ba0-a14d-b7c996fa081f",
+          "kind": "document",
+          "section": null,
+          "source_id": "1e7f4bf9-5ef8-4f87-85cb-b49923b0db55",
+          "title": "KB-01 — SQL timeout triage"
+        },
+        {
+          "excerpt": "For undefined-column or missing-relation SQL errors after deployment, compare the applied schema revision with the application version. Verify migration execution and database target. Use reviewed migrations and an approved rollback/recovery plan. Do not automatically drop tables, reset databases or apply destructive schema changes. A missing column may also mean the wrong database was selected.",
+          "id": "DOC:354a2ac2-76f8-44ea-8a10-3f299ccb1476",
+          "kind": "document",
+          "section": null,
+          "source_id": "caf46982-d8a6-4c99-92d7-a4bf3aec6237",
+          "title": "KB-05 — Database migration checklist"
+        },
+        {
+          "excerpt": "For outbound HTTP 502/503/504 or timeout, identify the affected dependency and inspect its health and latency. Compare client timeout with dependency latency. Verify DNS and connectivity in the relevant environment. Retry only idempotent operations (or those using a verified idempotency key) with bounded backoff. An isolated 503 does not establish a deployment regression; correlate with deployment history and dependency metrics.",
+          "id": "DOC:53348e39-c665-46c3-9854-2041f737c230",
+          "kind": "document",
+          "section": null,
+          "source_id": "2d5b6115-5d56-4026-b14b-d239dee17029",
+          "title": "KB-02 — HTTP dependency failures"
+        },
+        {
+          "excerpt": "For duplicate order or notification processing, capture correlation ID, message ID and the number of attempts. Many message systems may redeliver; a repeated delivery is not necessarily an upstream bug. Verify idempotency keys, unique constraints and transaction boundaries. Avoid assuming exactly-once processing. Confirm whether side effects occurred before retrying a failed handler.",
+          "id": "DOC:c2d32af5-7307-4198-a7ee-8ab3f064a09d",
+          "kind": "document",
+          "section": null,
+          "source_id": "9b43b1d5-6c9f-4e6d-882b-f7bf01deb900",
+          "title": "KB-06 — Background processing and duplicate delivery"
+        },
+        {
+          "excerpt": "Symptoms: SqlException execution timeout on GET /api/orders after a simulated deployment\nRoot cause: A slow query caused by missing test index; confirmed with query plan\nResolution: Reviewed query plan, added tested index via migration, verified latency",
+          "id": "INC:e5033177-a093-4159-8f21-2845134f6027",
+          "kind": "incident",
+          "section": null,
+          "source_id": "e5033177-a093-4159-8f21-2845134f6027",
+          "title": "INC-0019: Order query timeout"
+        },
+        {
+          "excerpt": "Symptoms: Timeout while obtaining a connection, high concurrent requests\nRoot cause: Connections were not disposed in one error path\nResolution: Fixed disposal, measured pool metrics, tested concurrent load",
+          "id": "INC:8956ac40-584e-41d5-bb1a-9718ef1901d6",
+          "kind": "incident",
+          "section": null,
+          "source_id": "8956ac40-584e-41d5-bb1a-9718ef1901d6",
+          "title": "INC-0020: Connection pool exhaustion"
+        }
+      ],
+      "hypotheses": [
+        {
+          "evidence_ids": [
+            "DOC:fc0ed45a-904c-4ba0-a14d-b7c996fa081f",
+            "INC:e5033177-a093-4159-8f21-2845134f6027"
+          ],
+          "rationale": "A past incident matched the exact SqlException execution timeout symptom on the GET /api/orders endpoint, caused by a missing index.",
+          "title": "Slow database query due to missing index",
+          "verification_steps": [
+            "Check query execution duration and review the query plan for the orders endpoint",
+            "Check for blocking database sessions and resource saturation"
+          ]
+        },
+        {
+          "evidence_ids": [
+            "DOC:fc0ed45a-904c-4ba0-a14d-b7c996fa081f",
+            "INC:8956ac40-584e-41d5-bb1a-9718ef1901d6"
+          ],
+          "rationale": "Connection acquisition and timeout issues can occur under load or if connections are not properly disposed in error paths.",
+          "title": "Database connection pool exhaustion",
+          "verification_steps": [
+            "Inspect connection pool metrics and active connection counts in staging",
+            "Verify that database connections are correctly disposed in code paths"
+          ]
+        }
+      ],
+      "missing_information": [
+        "Database server resource utilization metrics during the time of the error",
+        "Recent deployment history for the OrderService"
+      ],
+      "recommended_actions": [
+        "Review recent query and schema changes in the staging environment",
+        "Analyze database command duration and examine slow query logs"
+      ],
+      "status": "completed",
+      "summary": "The OrderService encountered a SQL execution timeout while handling a GET /api/orders request in staging.",
+      "trace": [
+        {
+          "duration_ms": 408,
+          "fallback": false,
+          "outcome": "ok",
+          "query": "SqlException Execution Timeout Expired",
+          "result_count": 4,
+          "tool": "search_knowledge_base"
+        },
+        {
+          "duration_ms": 5,
+          "fallback": false,
+          "outcome": "ok",
+          "query": "SqlException Execution Timeout Expired",
+          "result_count": 2,
+          "tool": "search_similar_incidents"
+        }
+      ]
+    },
+    "service": "OrderService",
+    "status": "completed"
+  }
+]
