@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-20T17:53:55+00:00",
+  "commit": "9476ef0-dirty",
+  "chat_model": "gemini-3.5-flash-lite",
+  "embedding_model": "gemini-embedding-001",
+  "prompt_version": "3",
+  "results": [
+    {
+      "id": 11,
+      "latency_ms": 5899,
+      "status": "insufficient_evidence",
+      "retrieved": [
+        "KB-03",
+        "KB-04",
+        "KB-02",
+        "KB-01"
+      ],
+      "cited": [],
+      "report": {
+        "status": "insufficient_evidence",
+        "summary": "The error log shows a System.Security.Authentication.AuthenticationException indicating an expired remote certificate (NotTimeValid). The provided knowledge base articles cover JWT troubleshooting, React frontend API issues, HTTP dependency failures, and SQL timeouts, none of which address TLS/SSL certificate expiration or validation failures.",
+        "hypotheses": [],
+        "recommended_actions": [
+          "Check the validity period and expiration date of the remote service certificate.",
+          "Inspect certificate stores to ensure the updated certificate is deployed."
+        ],
+        "missing_information": [
+          "Documentation or knowledge base articles regarding TLS/SSL certificate expiration and remote certificate validation errors.",
+          "Details on the external service or endpoint being called by PaymentService."
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "AuthenticationException certificate expired NotTimeValid",
+            "result_count": 4,
+            "duration_ms": 1194,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "AuthenticationException remote certificate invalid NotTimeValid",
+            "result_count": 0,
+            "duration_ms": 10,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "latency_ms": 7017,
+      "status": "completed",
+      "retrieved": [
+        "KB-05",
+        "KB-01",
+        "KB-06",
+        "KB-02"
+      ],
+      "cited": [
+        "KB-05"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "The error log indicates a database exception regarding an invalid object name dbo.OrderArchive immediately following a release. Based on the evidence, this suggests a schema migration discrepancy.",
+        "hypotheses": [
+          {
+            "title": "Unapplied database migration for release 4.2",
+            "rationale": "The SqlException for a missing database object occurring shortly after a deployment can be caused by schema updates not being successfully applied to the staging database target.",
+            "evidence_ids": [
+              "DOC:42778a9d-2a77-4008-858d-79084ab1a9aa"
+            ],
+            "verification_steps": [
+              "Compare the applied schema revision with the application version 4.2.",
+              "Verify migration execution logs and check that the correct database target was selected."
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Review migration logs from the recent release.",
+          "Verify the database connection string and target environment for the staging service."
+        ],
+        "missing_information": [],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "Invalid object name dbo.OrderArchive SqlException ReportService",
+            "result_count": 4,
+            "duration_ms": 1584,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "Invalid object name dboOrderArchive",
+            "result_count": 0,
+            "duration_ms": 7,
+            "fallback": false
+          }
+        ]
+      }
+    }
+  ]
+}

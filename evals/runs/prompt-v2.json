@@ -1,0 +1,633 @@
+{
+  "date": "2026-12-20T17:48:34+00:00",
+  "commit": "9476ef0",
+  "chat_model": "gemini-3.5-flash-lite",
+  "embedding_model": "gemini-embedding-001",
+  "prompt_version": "2",
+  "results": [
+    {
+      "id": 1,
+      "latency_ms": 7103,
+      "status": "completed",
+      "retrieved": [
+        "KB-01",
+        "KB-06",
+        "KB-05",
+        "KB-02",
+        "INC-0019",
+        "INC-0020"
+      ],
+      "cited": [
+        "INC-0019",
+        "INC-0020",
+        "KB-01"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "The OrderService encountered a SQL execution timeout while handling a GET /api/orders request.",
+        "hypotheses": [
+          {
+            "title": "Unoptimized query or missing database index",
+            "rationale": "A slow database query can exceed the command timeout limit, similar to past order query timeout incidents.",
+            "evidence_ids": [
+              "DOC:1ffa7fdd-709b-45a1-958f-f95a68862610",
+              "INC:34324dd7-3c0c-4bf9-a4bd-225803e7d663"
+            ],
+            "verification_steps": [
+              "Review database query execution duration and recent query or schema changes",
+              "Inspect the query plan for the order list query to identify missing indexes"
+            ]
+          },
+          {
+            "title": "Database connection pool exhaustion",
+            "rationale": "High concurrency or unreleased connections can lead to timeouts when attempting to execute database commands.",
+            "evidence_ids": [
+              "DOC:1ffa7fdd-709b-45a1-958f-f95a68862610",
+              "INC:d55949b7-ca26-4fc2-ad3f-2d4218f9d6ee"
+            ],
+            "verification_steps": [
+              "Check active database connection pool metrics",
+              "Examine application code for proper connection disposal patterns"
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Analyze database performance metrics and active blocking sessions during the incident",
+          "Review recent deployments or schema changes affecting the order endpoint"
+        ],
+        "missing_information": [
+          "Database active session list at the time of the error",
+          "Exact SQL query executed by the GET /api/orders endpoint"
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "SqlException Execution Timeout Expired OrderService",
+            "result_count": 4,
+            "duration_ms": 2289,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "Execution Timeout Expired GET /api/orders",
+            "result_count": 2,
+            "duration_ms": 13,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "latency_ms": 12801,
+      "status": "completed",
+      "retrieved": [
+        "KB-01",
+        "KB-02",
+        "KB-05",
+        "KB-03",
+        "INC-0020",
+        "INC-0019"
+      ],
+      "cited": [
+        "INC-0020",
+        "KB-01"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "The error log indicates a System.InvalidOperationException due to a connection pool timeout while processing POST /api/orders in the OrderService staging environment.",
+        "hypotheses": [
+          {
+            "title": "Database connection pool exhaustion caused by unreleased connections",
+            "rationale": "The error message explicitly states that the timeout elapsed prior to obtaining a connection from the pool, which resembles past incidents involving connection pool exhaustion under high concurrent load or unhandled error paths.",
+            "evidence_ids": [
+              "DOC:1ffa7fdd-709b-45a1-958f-f95a68862610",
+              "INC:d55949b7-ca26-4fc2-ad3f-2d4218f9d6ee"
+            ],
+            "verification_steps": [
+              "Inspect active database connection counts and pool utilization metrics for the OrderService staging environment.",
+              "Check application logs for unhandled error paths that might fail to dispose database connections properly."
+            ]
+          },
+          {
+            "title": "Database resource saturation delaying connection acquisition and release",
+            "rationale": "High database load or blocking sessions can keep connections occupied longer than normal, indirectly causing connection pool exhaustion and acquisition timeouts.",
+            "evidence_ids": [
+              "DOC:1ffa7fdd-709b-45a1-958f-f95a68862610"
+            ],
+            "verification_steps": [
+              "Review database query execution durations and check for blocking sessions around the time of the error.",
+              "Verify resource saturation metrics on the database server."
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Check database connection pool metrics and active sessions during the incident window.",
+          "Review recent code changes in the OrderService related to database connection handling."
+        ],
+        "missing_information": [
+          "Database connection pool configuration limits (e.g., MaxPoolSize).",
+          "Concurrent request volume for POST /api/orders at the time of the error."
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "Timeout expired obtaining a connection from the pool",
+            "result_count": 4,
+            "duration_ms": 915,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "Timeout expired connection from the pool",
+            "result_count": 2,
+            "duration_ms": 7,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "latency_ms": 6190,
+      "status": "completed",
+      "retrieved": [
+        "KB-02",
+        "KB-01",
+        "KB-06",
+        "KB-03",
+        "INC-0021"
+      ],
+      "cited": [
+        "INC-0021",
+        "KB-02"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "PaymentService encountered an HTTP 503 Service Unavailable when calling the charges endpoint.",
+        "hypotheses": [
+          {
+            "title": "Upstream payment dependency outage",
+            "rationale": "The payment service received an HTTP 503 error from the external payments endpoint, which may indicate an upstream outage or dependency degradation.",
+            "evidence_ids": [
+              "DOC:03950eae-89a8-41dc-9a58-76f0d2baed2d",
+              "INC:edef0250-d5d7-4a94-8150-186c93e2028d"
+            ],
+            "verification_steps": [
+              "Check the health metrics and status page of the payments dependency.",
+              "Inspect recent latency and error rates for the payments endpoint in staging.",
+              "Verify DNS and outbound network connectivity from the staging environment to the payments service."
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Correlate the HTTP 503 occurrence with recent deployment history and dependency metrics.",
+          "Verify whether the charge operation is idempotent before attempting any retries."
+        ],
+        "missing_information": [],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "PaymentService charges HTTP 503 Service Unavailable",
+            "result_count": 4,
+            "duration_ms": 1019,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "charges 503 Service Unavailable",
+            "result_count": 1,
+            "duration_ms": 8,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "latency_ms": 8992,
+      "status": "completed",
+      "retrieved": [
+        "KB-03",
+        "KB-04",
+        "KB-05",
+        "KB-06",
+        "INC-0022"
+      ],
+      "cited": [
+        "INC-0022",
+        "KB-03"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "The IdentityService returned an HTTP 401 Unauthorized error due to a token validation failure specifically citing an invalid audience in the staging environment.",
+        "hypotheses": [
+          {
+            "title": "JWT audience configuration mismatch",
+            "rationale": "The error log specifically mentions token validation failure due to an invalid audience, which matches historical incidents where the application was configured with the wrong audience for the environment.",
+            "evidence_ids": [
+              "DOC:44e35ae4-f838-4087-86e2-fbfcce64cd82",
+              "INC:67504b5c-76fb-4a00-917e-93041c38441c"
+            ],
+            "verification_steps": [
+              "Compare the expected audience in the IdentityService staging configuration with the issuer of the incoming token.",
+              "Check environment variables related to JWT validation parameters."
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Inspect the staging configuration for IdentityService to verify the expected token audience value.",
+          "Review recent configuration changes in the staging environment."
+        ],
+        "missing_information": [],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "token validation failed invalid audience IdentityService",
+            "result_count": 4,
+            "duration_ms": 1744,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "token validation failed invalid audience",
+            "result_count": 1,
+            "duration_ms": 3,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "latency_ms": 7911,
+      "status": "completed",
+      "retrieved": [
+        "KB-04",
+        "KB-03",
+        "KB-02",
+        "KB-06",
+        "INC-0023"
+      ],
+      "cited": [
+        "INC-0023",
+        "KB-04"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "The error log indicates a CORS preflight failure because the API at https://api.example.test/orders rejected the origin https://portal-new.example.test due to a missing Access-Control-Allow-Origin header.",
+        "hypotheses": [
+          {
+            "title": "New frontend origin omitted from backend CORS configuration",
+            "rationale": "The error specifically mentions that the origin https://portal-new.example.test lacks the Access-Control-Allow-Origin header on the preflight response, which matches historical incidents where a new frontend URL was not added to the allowed origins list.",
+            "evidence_ids": [
+              "DOC:72f2fe75-bab0-4831-b357-3f8adf6270f8",
+              "INC:f707004a-cfc1-47e4-94c0-6b9838cce23d"
+            ],
+            "verification_steps": [
+              "Inspect the browser Network panel to check the request headers and preflight OPTIONS response.",
+              "Compare the frontend origin https://portal-new.example.test with the allowed origins list in the backend environment configuration.",
+              "Test the API request outside the browser using a tool like curl to check if headers differ."
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Verify the environment API base URL and expected origin configuration.",
+          "Add the exact new frontend origin to the backend CORS allowed origins list if permitted by policy."
+        ],
+        "missing_information": [],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "CORS policy Access-Control-Allow-Origin portal-new.example.test api.example.test",
+            "result_count": 4,
+            "duration_ms": 821,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "CORS preflight Access-Control-Allow-Origin orders",
+            "result_count": 1,
+            "duration_ms": 10,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "latency_ms": 5913,
+      "status": "completed",
+      "retrieved": [
+        "KB-05",
+        "KB-06",
+        "KB-01",
+        "KB-02"
+      ],
+      "cited": [
+        "KB-05"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "OrderService failed due to PostgreSQL error 42703 indicating that column order_reference does not exist following a deployment.",
+        "hypotheses": [
+          {
+            "title": "Unapplied database migration",
+            "rationale": "The error indicates a missing column after deployment, which typically occurs when schema migrations have not been successfully executed against the target database.",
+            "evidence_ids": [
+              "DOC:42778a9d-2a77-4008-858d-79084ab1a9aa"
+            ],
+            "verification_steps": [
+              "Compare the applied schema revision with the current application version",
+              "Verify migration execution logs",
+              "Confirm the target database connection string"
+            ]
+          },
+          {
+            "title": "Incorrect database selection",
+            "rationale": "A missing column error following deployment can sometimes mean the application is pointing to the wrong database instance or environment.",
+            "evidence_ids": [
+              "DOC:42778a9d-2a77-4008-858d-79084ab1a9aa"
+            ],
+            "verification_steps": [
+              "Check environment variables for correct database host and name",
+              "Inspect active database connections in the staging environment"
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Verify the database migration status in the staging environment",
+          "Review recent schema changes associated with the deployment"
+        ],
+        "missing_information": [
+          "Database migration execution logs for the deployment",
+          "Current schema version applied to the staging database"
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "PostgreSQL error 42703 column order_reference does not exist",
+            "result_count": 4,
+            "duration_ms": 1522,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "latency_ms": 5958,
+      "status": "completed",
+      "retrieved": [
+        "KB-06",
+        "KB-05",
+        "KB-01",
+        "KB-02",
+        "INC-0025",
+        "INC-0019",
+        "INC-0024"
+      ],
+      "cited": [
+        "INC-0025",
+        "KB-06"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "OrderService processed the same event ID twice in staging, resulting in duplicate order rows being created. This indicates potential duplicate message redelivery without an effective idempotency guard.",
+        "hypotheses": [
+          {
+            "title": "Missing idempotency guard on message handler",
+            "rationale": "The log shows an event processed twice within seconds, leading to multiple rows. A similar incident occurred when a retried message handler lacked an idempotency key and transactional handling.",
+            "evidence_ids": [
+              "DOC:0613bccc-3f0c-4792-8b02-39c122dd31a0",
+              "INC:73a85747-c5e8-465e-913e-b76d26e8a8a4"
+            ],
+            "verification_steps": [
+              "Check OrderService message consumption logs for redelivery attempts of event evt-demo-77.",
+              "Verify whether a unique constraint or idempotency key exists on the processed events table."
+            ]
+          },
+          {
+            "title": "Upstream message broker redelivery",
+            "rationale": "Message systems frequently redeliver messages upon timeout or lack of acknowledgment, causing repeated handler execution if the consumer lacks deduplication logic.",
+            "evidence_ids": [
+              "DOC:0613bccc-3f0c-4792-8b02-39c122dd31a0"
+            ],
+            "verification_steps": [
+              "Inspect broker metrics around 16:20:01 to 16:20:05 to see if acknowledgment was delayed or missed.",
+              "Review consumer acknowledgment timeout configuration."
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Implement unique constraints on event IDs and order tables to prevent duplicate inserts.",
+          "Ensure transaction boundaries correctly encompass event consumption tracking and order creation."
+        ],
+        "missing_information": [
+          "Broker logs indicating why event evt-demo-77 was delivered twice."
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "Two order rows created duplicate event ID",
+            "result_count": 4,
+            "duration_ms": 1141,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "duplicate order rows processed at event ID",
+            "result_count": 3,
+            "duration_ms": 8,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "latency_ms": 18794,
+      "status": "insufficient_evidence",
+      "retrieved": [
+        "KB-05",
+        "KB-06",
+        "KB-04",
+        "KB-02"
+      ],
+      "cited": [],
+      "report": {
+        "status": "insufficient_evidence",
+        "summary": "The error log references an unknown service and subsystem status code without any technical details, SQL errors, HTTP statuses, API failures, or duplication events matching the available evidence.",
+        "hypotheses": [],
+        "recommended_actions": [],
+        "missing_information": [
+          "Collect detailed stack traces or extended log lines for subsystem QZX-999",
+          "Identify the operational context and metrics for UnknownService"
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "QZX-999 status X7",
+            "result_count": 4,
+            "duration_ms": 4488,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "QZX-999 X7",
+            "result_count": 0,
+            "duration_ms": 5,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "latency_ms": 13599,
+      "status": "completed",
+      "retrieved": [
+        "KB-01",
+        "KB-06",
+        "KB-05",
+        "KB-02",
+        "INC-0019",
+        "INC-0020"
+      ],
+      "cited": [
+        "INC-0019",
+        "INC-0020",
+        "KB-01"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "The error log indicates a database execution timeout in the OrderService. Based on the available evidence, this may be related to an unoptimized slow query or resource constraints.",
+        "hypotheses": [
+          {
+            "title": "Slow database query causing command timeout",
+            "rationale": "An execution timeout can be triggered by slow queries, potentially lacking necessary indexes or facing high load.",
+            "evidence_ids": [
+              "DOC:1ffa7fdd-709b-45a1-958f-f95a68862610",
+              "INC:34324dd7-3c0c-4bf9-a4bd-225803e7d663"
+            ],
+            "verification_steps": [
+              "Check query execution duration and query plans",
+              "Review recent query or schema changes"
+            ]
+          },
+          {
+            "title": "Connection pool or resource saturation",
+            "rationale": "High concurrency or resource contention can lead to timeouts during database operations.",
+            "evidence_ids": [
+              "DOC:1ffa7fdd-709b-45a1-958f-f95a68862610",
+              "INC:d55949b7-ca26-4fc2-ad3f-2d4218f9d6ee"
+            ],
+            "verification_steps": [
+              "Check database resource utilization and active connections",
+              "Inspect connection pool metrics"
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Review database performance metrics and active sessions during the error time window",
+          "Analyze query execution plans for slow-running operations"
+        ],
+        "missing_information": [
+          "Specific database query or endpoint associated with the timeout",
+          "Database resource utilization metrics at the time of the error"
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "SqlException Execution Timeout Expired OrderService",
+            "result_count": 4,
+            "duration_ms": 3555,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "SqlException Execution Timeout Expired",
+            "result_count": 2,
+            "duration_ms": 3,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "latency_ms": 10176,
+      "status": "completed",
+      "retrieved": [
+        "KB-03",
+        "KB-04",
+        "KB-02",
+        "KB-01"
+      ],
+      "cited": [
+        "KB-03"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "The IdentityService returned an HTTP 403 Forbidden error despite the token signature, issuer, audience, and expiry all being valid. This indicates an authorization failure after successful authentication.",
+        "hypotheses": [
+          {
+            "title": "Insufficient Authorization Permissions",
+            "rationale": "An HTTP 403 response occurs when authentication succeeds but the client lacks the necessary permissions or roles for the requested endpoint, as noted in the troubleshooting guide.",
+            "evidence_ids": [
+              "DOC:44e35ae4-f838-4087-86e2-fbfcce64cd82"
+            ],
+            "verification_steps": [
+              "Inspect the service configuration and endpoint requirements.",
+              "Compare environment configurations for differences in authorization rules.",
+              "Verify the roles and claims present in the token against the required access control lists."
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Inspect redacted error details from the service logs to identify the specific authorization failure reason.",
+          "Compare the configuration between environments."
+        ],
+        "missing_information": [
+          "Details on the specific roles or claims required by the endpoint.",
+          "The user or client identifier attempting the request."
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "IdentityService 403 Forbidden Token signature issuer audience expiry valid",
+            "result_count": 4,
+            "duration_ms": 2237,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "IdentityService 403 Forbidden",
+            "result_count": 0,
+            "duration_ms": 3,
+            "fallback": false
+          }
+        ]
+      }
+    }
+  ]
+}

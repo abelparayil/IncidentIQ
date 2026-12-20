@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-20T17:44:16+00:00",
+  "commit": "9476ef0",
+  "chat_model": "gemini-3.5-flash-lite",
+  "embedding_model": "gemini-embedding-001",
+  "prompt_version": "2",
+  "results": [
+    {
+      "id": 1,
+      "latency_ms": 10524,
+      "status": "completed",
+      "retrieved": [
+        "KB-01",
+        "KB-06",
+        "KB-05",
+        "KB-02",
+        "INC-0019",
+        "INC-0020"
+      ],
+      "cited": [
+        "INC-0019",
+        "INC-0020",
+        "KB-01"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "The OrderService encountered a SQL execution timeout when processing GET /api/orders, resulting in a 500 error after roughly 30 seconds.",
+        "hypotheses": [
+          {
+            "title": "Unoptimized query or missing index",
+            "rationale": "A slow database query can exceed the execution timeout limit, which resembles past incidents where missing indexes caused order query timeouts.",
+            "evidence_ids": [
+              "DOC:1ffa7fdd-709b-45a1-958f-f95a68862610",
+              "INC:34324dd7-3c0c-4bf9-a4bd-225803e7d663"
+            ],
+            "verification_steps": [
+              "Inspect database query logs for the specific query executed by GET /api/orders",
+              "Review current query execution plans for missing indexes",
+              "Check database resource utilization during the time of the error"
+            ]
+          },
+          {
+            "title": "Database connection pool exhaustion or resource contention",
+            "rationale": "High concurrent requests or unreleased connections can lead to timeouts and degraded performance in the database layer.",
+            "evidence_ids": [
+              "DOC:1ffa7fdd-709b-45a1-958f-f95a68862610",
+              "INC:d55949b7-ca26-4fc2-ad3f-2d4218f9d6ee"
+            ],
+            "verification_steps": [
+              "Check active database connection counts and pool metrics",
+              "Verify if other endpoints are experiencing simultaneous connection or timeout issues"
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Review recent database query or schema changes",
+          "Examine database performance monitoring dashboards for blocking sessions"
+        ],
+        "missing_information": [
+          "Database query execution duration metrics",
+          "Recent deployment or schema change history in staging"
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "SqlException Execution Timeout Expired OrderService",
+            "result_count": 4,
+            "duration_ms": 2362,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "Execution Timeout Expired GET /api/orders",
+            "result_count": 2,
+            "duration_ms": 15,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "latency_ms": 8308,
+      "status": "completed",
+      "retrieved": [
+        "KB-01",
+        "KB-02",
+        "KB-06",
+        "KB-05",
+        "INC-0020",
+        "INC-0019"
+      ],
+      "cited": [
+        "INC-0020",
+        "KB-01"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "The error log indicates a System.InvalidOperationException due to a connection pool timeout when OrderService attempted to process a POST request to /api/orders in the staging environment.",
+        "hypotheses": [
+          {
+            "title": "Connection pool exhaustion due to undiagnosed connection leaks",
+            "rationale": "The exception explicitly states that the timeout period elapsed prior to obtaining a connection from the pool, which matches previous incidents of connection pool exhaustion.",
+            "evidence_ids": [
+              "DOC:1ffa7fdd-709b-45a1-958f-f95a68862610",
+              "INC:d55949b7-ca26-4fc2-ad3f-2d4218f9d6ee"
+            ],
+            "verification_steps": [
+              "Check current active and idle database connections in the staging database metrics.",
+              "Review recent code changes in OrderService for unclosed connections or missing dispose calls in error paths.",
+              "Inspect database connection pool configuration settings."
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Monitor database connection pool utilization during peak traffic.",
+          "Examine database active sessions and look for blocked or long-running queries."
+        ],
+        "missing_information": [
+          "Database connection pool metrics at the time of the error",
+          "Recent deployment history for OrderService"
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "Timeout expired obtaining a connection from the pool OrderService",
+            "result_count": 4,
+            "duration_ms": 1342,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "Timeout expired obtaining a connection from the pool",
+            "result_count": 2,
+            "duration_ms": 8,
+            "fallback": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "latency_ms": 109746,
+      "status": "failed",
+      "error_code": "PROVIDER_UNAVAILABLE"
+    },
+    {
+      "id": 4,
+      "latency_ms": 1397,
+      "status": "failed",
+      "error_code": "PROVIDER_UNAVAILABLE"
+    },
+    {
+      "id": 5,
+      "latency_ms": 1802,
+      "status": "failed",
+      "error_code": "PROVIDER_UNAVAILABLE"
+    },
+    {
+      "id": 6,
+      "latency_ms": 1878,
+      "status": "failed",
+      "error_code": "PROVIDER_UNAVAILABLE"
+    },
+    {
+      "id": 7,
+      "latency_ms": 1041,
+      "status": "failed",
+      "error_code": "PROVIDER_UNAVAILABLE"
+    },
+    {
+      "id": 8,
+      "latency_ms": 1929,
+      "status": "failed",
+      "error_code": "PROVIDER_UNAVAILABLE"
+    },
+    {
+      "id": 9,
+      "latency_ms": 1692,
+      "status": "failed",
+      "error_code": "PROVIDER_UNAVAILABLE"
+    },
+    {
+      "id": 10,
+      "latency_ms": 27934,
+      "status": "completed",
+      "retrieved": [
+        "KB-03",
+        "KB-04",
+        "KB-02",
+        "KB-06",
+        "INC-0022"
+      ],
+      "cited": [
+        "KB-03"
+      ],
+      "report": {
+        "status": "completed",
+        "summary": "The IdentityService returned an HTTP 403 Forbidden error despite the token having a valid signature, issuer, audience, and expiry, indicating a potential authorization or configuration problem.",
+        "hypotheses": [
+          {
+            "title": "Authorization permission mismatch or missing roles",
+            "rationale": "Authentication succeeded since the token signature, issuer, audience, and expiry are valid, but HTTP 403 indicates an authorization failure where the authenticated principal lacks the required permissions or roles.",
+            "evidence_ids": [
+              "DOC:44e35ae4-f838-4087-86e2-fbfcce64cd82"
+            ],
+            "verification_steps": [
+              "Compare configuration between environments and inspect redacted error details.",
+              "Check user roles and permissions mapped to the token claims."
+            ]
+          }
+        ],
+        "recommended_actions": [
+          "Inspect redacted error details and compare configuration between environments."
+        ],
+        "missing_information": [
+          "Service authorization logs showing the specific required role or permission for the endpoint."
+        ],
+        "trace": [
+          {
+            "tool": "search_knowledge_base",
+            "outcome": "ok",
+            "query": "IdentityService HTTP 403 Forbidden token signature issuer audience expiry valid",
+            "result_count": 4,
+            "duration_ms": 957,
+            "fallback": false
+          },
+          {
+            "tool": "search_similar_incidents",
+            "outcome": "ok",
+            "query": "IdentityService 403 Forbidden token valid",
+            "result_count": 1,
+            "duration_ms": 3,
+            "fallback": false
+          }
+        ]
+      }
+    }
+  ]
+}

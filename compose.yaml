@@ -1,0 +1,43 @@
+# Local demo only: no authentication, so the one published port is bound to this machine.
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg16-trixie
+    environment:
+      POSTGRES_DB: incidentiq
+      POSTGRES_PASSWORD: postgres # local demo value; the database port is not published
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "incidentiq"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build: backend
+    env_file: .env # AI_PROVIDER, GOOGLE_API_KEY, LLM_MODEL
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/incidentiq
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck: # passes once migrations have finished and the API answers
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.urlopen("http://127.0.0.1:8000/api/health", timeout=2)
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build: frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
