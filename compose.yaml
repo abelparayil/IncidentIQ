@@ -24,7 +24,8 @@ services:
   backend:
     build: .
     image: incidentiq-app
-    command: gunicorn wsgi:app --bind 0.0.0.0:8000 --workers 1 --threads 8
+    # Startup migrates and seeds, which can exceed gunicorn's default 30 second timeout.
+    command: gunicorn wsgi:app --bind 0.0.0.0:8000 --workers 1 --threads 8 --timeout 180
     env_file: .env # AI_PROVIDER, GOOGLE_API_KEY, LLM_MODEL
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/incidentiq
@@ -49,6 +50,7 @@ services:
   worker:
     image: incidentiq-app # the same image as backend, started differently
     command: python worker.py
+    restart: unless-stopped # the worker exits if it loses Redis
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/incidentiq

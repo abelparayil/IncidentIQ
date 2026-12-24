@@ -83,6 +83,7 @@ class Investigation(db.Model):
     chat_model: Mapped[str] = mapped_column(String(100))
     prompt_version: Mapped[str] = mapped_column(String(20))
     duration_ms: Mapped[int | None]  # null until the run ends
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # by a worker
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     @property

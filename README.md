@@ -20,7 +20,7 @@ user accounts: run it locally, or host it behind the shared access code describe
 | Saved investigations, including failed runs | Working |
 | Background jobs (RQ + Redis) with live progress | Working locally; container setup not yet run |
 | Evaluation | 10 cases plus 2 unseen ones, run live: see [evals/RESULTS.md](evals/RESULTS.md) |
-| Docker Compose | Working locally: database and one app container |
+| Docker Compose | Updated with Redis and a worker service; not yet run in this form |
 | Hosted demo | Ready to deploy, not deployed yet |
 
 ![Investigation report written with Gemini, with cited evidence](docs/screenshots/report.png)
@@ -47,8 +47,8 @@ flowchart LR
 
 An investigation runs in the background. The API saves it as `queued`, puts only its id on the queue and
 replies at once. The worker claims it, records each step and saves the outcome, and the browser asks for the
-record every second until it is finished. The database is the source of truth: a run still unfinished after
-10 minutes (worker killed, or Redis data lost) is marked `failed`. Jobs are not retried automatically,
+record every second until it is finished. The database is the source of truth: a run still running after
+10 minutes (worker killed), or still queued after 2 hours (Redis data lost, or no worker), is marked `failed`. Jobs are not retried automatically,
 because every run uses AI quota.
 
 ## Quick start with Docker
@@ -62,7 +62,8 @@ docker compose down                          # stop; add -v to also delete the d
 This runs PostgreSQL, Redis, the app container (gunicorn serves the API and the built React app) and a worker
 container from the same image. On
 startup the app applies migrations and adds demo data, including three example reports saved from live Gemini
-runs (so they name Gemini even in mock mode). The database is separate from the development setup below. Tested on one Intel Mac with Docker Desktop.
+runs (so they name Gemini even in mock mode). The database is separate from the development setup below. The earlier single-container
+setup was tested on one Intel Mac with Docker Desktop; the version with Redis and a worker has not been run yet.
 
 ## Free hosting (Render and Neon)
 
@@ -87,8 +88,9 @@ a minute.
 
 ## Backend setup
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/). Docker is not needed: development uses
-PostgreSQL 16 binaries installed inside the project's virtual environment.
+Requires Python 3.12 and [uv](https://docs.astral.sh/uv/). The database needs no Docker: development uses
+PostgreSQL 16 binaries installed inside the project's virtual environment. Running investigations also needs
+Redis, shown below with Docker.
 
 ```bash
 cp -n .env.example .env

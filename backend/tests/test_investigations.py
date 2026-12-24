@@ -310,27 +310,54 @@ def minutes_ago(minutes: int) -> datetime:
     return datetime.now(UTC) - timedelta(minutes=minutes)
 
 
-@pytest.mark.parametrize("status", ["queued", "running"])
-def test_stale_runs_are_marked_interrupted(client: FlaskClient, app: Flask, status: str) -> None:
-    step = "writing_report" if status == "running" else None
-    stale = add_row(app, status=status, step=step, created_at=minutes_ago(11))
-    recent = add_row(app, status=status, created_at=minutes_ago(9))
-    done = add_row(app, status="completed", created_at=minutes_ago(60))
+def test_stale_runs_are_marked_interrupted(client: FlaskClient, app: Flask) -> None:
+    lost = add_row(app, created_at=minutes_ago(121))
+    waiting = add_row(app, created_at=minutes_ago(119))  # a long backlog is not a failure
+    dead = add_row(
+        app,
+        status="running",
+        step="writing_report",
+        created_at=minutes_ago(30),
+        started_at=minutes_ago(11),
+    )
+    busy = add_row(app, status="running", created_at=minutes_ago(30), started_at=minutes_ago(9))
+    done = add_row(app, status="completed", created_at=minutes_ago(600))
     listed = {item["id"]: item for item in client.get(URL).json["items"]}
-    saved = listed[str(stale)]
-    assert (saved["status"], saved["error_code"], saved["step"]) == ("failed", "INTERRUPTED", None)
-    assert listed[str(recent)]["status"] == status
+    for stale in (lost, dead):
+        saved = listed[str(stale)]
+        assert (saved["status"], saved["error_code"], saved["step"]) == (
+            "failed",
+            "INTERRUPTED",
+            None,
+        )
+    assert listed[str(waiting)]["status"] == "queued"
+    assert listed[str(busy)]["status"] == "running"
     assert listed[str(done)]["status"] == "completed"
 
 
+def test_run_claimed_after_a_long_wait_is_not_expired(
+    stored: FlaskClient, app: Flask, use_chat
+) -> None:
+    class Polled(MockChat):
+        def write_report(self, system, prompt) -> ModelReport:
+            investigation_service.expire_stale()  # what a poll during the run does
+            return super().write_report(system, prompt)
+
+    use_chat(Polled())
+    record_id = add_row(app, created_at=minutes_ago(60))
+    with app.app_context():
+        jobs.run_investigation(str(record_id))
+    assert stored.get(f"{URL}/{record_id}").json["status"] == "completed"
+
+
 def test_reading_one_stale_run_expires_it(client: FlaskClient, app: Flask) -> None:
-    stale = add_row(app, created_at=minutes_ago(11))
+    stale = add_row(app, created_at=minutes_ago(121))
     assert client.get(f"{URL}/{stale}").json["error_code"] == "INTERRUPTED"
 
 
 def test_expired_run_is_skipped_by_worker(client: FlaskClient, app: Flask, use_chat) -> None:
     use_chat(FailingChat("choose_tools", AssertionError("the model must not be called")))
-    stale = add_row(app, created_at=minutes_ago(11))
+    stale = add_row(app, created_at=minutes_ago(121))
     client.get(URL)
     with app.app_context():
         jobs.run_investigation(str(stale))
@@ -340,7 +367,7 @@ def test_expired_run_is_skipped_by_worker(client: FlaskClient, app: Flask, use_c
 def test_late_finish_does_not_overwrite(stored: FlaskClient, app: Flask, use_chat, work) -> None:
     class Outlived(MockChat):
         def write_report(self, system, prompt) -> ModelReport:
-            db.session.execute(update(Investigation).values(created_at=minutes_ago(11)))
+            db.session.execute(update(Investigation).values(started_at=minutes_ago(11)))
             db.session.commit()
             investigation_service.expire_stale()
             return super().write_report(system, prompt)

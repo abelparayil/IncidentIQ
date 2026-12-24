@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from redis.exceptions import RedisError
 from rq import Queue
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, or_, select, update
 
 from app.ai.chat import ChatProvider
 from app.ai.prompts import PROMPT_VERSION
@@ -22,7 +22,10 @@ logger = logging.getLogger(__name__)
 
 JOB = "app.jobs.run_investigation"  # by name, because jobs.py imports this module
 JOB_TIMEOUT_SECONDS = 180  # an investigation takes about 2.5 minutes in the worst case
-STALE_AFTER = timedelta(minutes=10)  # unfinished for this long means the job was lost
+# Unfinished for longer than this means no worker will finish the run. Waiting is normal when
+# several runs are queued, so that limit is much longer than the one for work in progress.
+QUEUED_STALE_AFTER = timedelta(hours=2)
+RUNNING_STALE_AFTER = timedelta(minutes=10)  # well past the job timeout
 
 
 def queue_investigation(
@@ -54,6 +57,7 @@ def run(investigation_id: uuid.UUID, embeddings: EmbeddingProvider, chat: ChatPr
         investigation_id,
         "queued",
         status="running",
+        started_at=datetime.now(UTC),
         chat_model=chat.model,  # the worker's settings are the ones actually used
         prompt_version=PROMPT_VERSION,
     )
@@ -113,12 +117,16 @@ def expire_stale() -> None:
 
     Checked when runs are read, so nothing extra has to be scheduled.
     """
+    now = datetime.now(UTC)
+    lost = and_(
+        Investigation.status == "queued", Investigation.created_at < now - QUEUED_STALE_AFTER
+    )
+    dead = and_(
+        Investigation.status == "running", Investigation.started_at < now - RUNNING_STALE_AFTER
+    )
     statement = (
         update(Investigation)
-        .where(
-            Investigation.status.in_(("queued", "running")),
-            Investigation.created_at < datetime.now(UTC) - STALE_AFTER,
-        )
+        .where(or_(lost, dead))
         .values(status="failed", error_code="INTERRUPTED", step=None)
     )
     db.session.execute(statement)
