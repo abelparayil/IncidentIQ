@@ -13,15 +13,28 @@ services:
       timeout: 3s
       retries: 30
 
+  redis:
+    image: redis:7-alpine # not published: only the other services can reach it
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   backend:
     build: .
+    image: incidentiq-app
+    command: gunicorn wsgi:app --bind 0.0.0.0:8000 --workers 1 --threads 8
     env_file: .env # AI_PROVIDER, GOOGLE_API_KEY, LLM_MODEL
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/incidentiq
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "127.0.0.1:8080:8000"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck: # passes once wsgi.py has migrated, seeded and started serving
       test:
@@ -32,6 +45,19 @@ services:
       interval: 2s
       timeout: 5s
       retries: 60
+
+  worker:
+    image: incidentiq-app # the same image as backend, started differently
+    command: python worker.py
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/incidentiq
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      backend: # healthy means the database has been migrated
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   db-data:
