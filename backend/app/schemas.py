@@ -101,9 +101,10 @@ class InvestigationSummary(ResponseModel):
     environment: str | None
     log_preview: str
     status: str
+    step: str | None
     error_code: str | None
     chat_model: str
-    duration_ms: int
+    duration_ms: int | None
     created_at: UtcDatetime
 
 

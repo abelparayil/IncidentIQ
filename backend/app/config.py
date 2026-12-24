@@ -7,6 +7,7 @@ from app.ai.chat import ChatProvider, GeminiChat, MockChat
 from app.ai.provider import EmbeddingProvider, GeminiEmbeddings, MockEmbeddings
 
 MIN_CODE_LENGTH = 16
+DEFAULT_REDIS_URL = "redis://127.0.0.1:6379/0"
 
 
 class ConfigError(RuntimeError):
@@ -32,6 +33,7 @@ def load_config() -> dict[str, object]:
         "SQLALCHEMY_DATABASE_URI": url,
         "DEMO_ACCESS_CODE": code,
         "DAILY_INVESTIGATION_LIMIT": int(limit) if limit else None,
+        "REDIS_URL": os.environ.get("REDIS_URL", "").strip() or DEFAULT_REDIS_URL,
     }
 
 

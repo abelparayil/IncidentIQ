@@ -17,6 +17,7 @@ dependencies = [
     "google-genai~=3.12",
     "langgraph~=1.3",
     "gunicorn~=23.0",
+    "rq~=3.1",
 ]
 
 [dependency-groups]
@@ -25,6 +26,7 @@ dev = [
     "ruff~=0.17",
     # Real PostgreSQL binaries inside the venv: used for local dev and tests without Docker.
     "pixeltable-pgserver~=0.7.2",
+    "fakeredis[lua]~=2.42",
 ]
 
 [tool.uv]

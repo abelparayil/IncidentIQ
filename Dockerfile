@@ -14,13 +14,12 @@ ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PATH="/app/.venv/bin:$PATH"
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev --compile-bytecode
 
-COPY backend/wsgi.py ./
+COPY backend/wsgi.py backend/worker.py backend/start.sh ./
 COPY backend/app ./app
 COPY backend/migrations ./migrations
 COPY backend/seeds ./seeds
 COPY --from=web /web/dist ./web
 USER nobody
 
-# One worker, because wsgi.py migrates and seeds at startup. An investigation can take about
-# 2.5 minutes in the worst case, so allow 180 seconds.
-CMD ["sh", "-c", "exec gunicorn wsgi:app --bind 0.0.0.0:${PORT:-8000} --workers 1 --threads 8 --timeout 180"]
+# The web server and the queue worker. compose.yaml runs them as separate services instead.
+CMD ["sh", "start.sh"]

@@ -1,12 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 
-import { listInvestigations } from "../../api/investigations";
+import { isUnfinished, listInvestigations, POLL_MS } from "../../api/investigations";
 import { QueryError } from "../../components/QueryError";
 import { describeRun, STATUS_LABELS } from "./labels";
 
 export function HistoryPage() {
-  const history = useQuery({ queryKey: ["investigations"], queryFn: listInvestigations });
+  const history = useQuery({
+    queryKey: ["investigations"],
+    queryFn: listInvestigations,
+    refetchInterval: ({ state }) => (state.data?.some(isUnfinished) ? POLL_MS : false),
+  });
 
   return (
     <section aria-labelledby="history-heading">

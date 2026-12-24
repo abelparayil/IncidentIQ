@@ -4,6 +4,7 @@ choose_tools -> search -> write_report   (evidence found)
                        -> no_evidence    (nothing found; no second model call)
 """
 
+from collections.abc import Callable
 from typing import Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -29,22 +30,27 @@ class State(TypedDict, total=False):
 
 
 def investigate(
-    error_log: str, service: str | None, embeddings: EmbeddingProvider, chat: ChatProvider
+    error_log: str,
+    service: str | None,
+    embeddings: EmbeddingProvider,
+    chat: ChatProvider,
+    on_step: Callable[[str], None] = lambda step: None,
 ) -> Report:
     tools = build_tools(embeddings)
 
     def choose_tools(state: State) -> State:
+        on_step("choosing_searches")
         prompt = tools_prompt(state["error_log"], state["service"])
         return {"requests": chat.choose_tools(TOOLS_SYSTEM, prompt, list(tools.values()))}
 
     def search(state: State) -> State:
-        evidence, trace = run_tools(state["requests"], tools)
+        evidence, trace = run_tools(state["requests"], tools, on_step)
         searched = {step.tool for step in trace if step.outcome == "ok"}
         if not evidence and KNOWLEDGE_BASE not in searched:
             # The model asked for nothing usable. Check the runbooks before giving up.
             query = state["error_log"][:MAX_QUERY_CHARS]
             request = ToolRequest(KNOWLEDGE_BASE, {"query": query})
-            evidence, fallback = run_tools([request], tools)
+            evidence, fallback = run_tools([request], tools, on_step)
             trace += [step.model_copy(update={"fallback": True}) for step in fallback]
         return {"evidence": evidence, "trace": trace}
 
@@ -52,6 +58,7 @@ def investigate(
         return "write_report" if state["evidence"] else "no_evidence"
 
     def write_report(state: State) -> State:
+        on_step("writing_report")
         draft = write_valid_report(state["error_log"], state["evidence"], chat)
         return {"report": _finish(draft, state)}
 

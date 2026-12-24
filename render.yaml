@@ -1,4 +1,5 @@
-# Render Blueprint: one free web service. The database is a separate free Neon project.
+# Render Blueprint: one free web service and one free Key Value (Redis-compatible) store.
+# The database is a separate free Neon project.
 services:
   - type: web
     name: incidentiq
@@ -7,6 +8,11 @@ services:
     region: frankfurt
     healthCheckPath: /api/health
     envVars:
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: incidentiq-queue
+          property: connectionString
       - key: AI_PROVIDER
         value: gemini
       - key: DAILY_INVESTIGATION_LIMIT
@@ -18,3 +24,9 @@ services:
         sync: false
       - key: DEMO_ACCESS_CODE
         sync: false
+  - type: keyvalue
+    name: incidentiq-queue
+    plan: free
+    region: frankfurt
+    ipAllowList: [] # reachable only from services in the same account and region
+    maxmemoryPolicy: noeviction # never silently drop queued jobs
