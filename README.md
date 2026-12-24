@@ -18,6 +18,7 @@ user accounts: run it locally, or host it behind the shared access code describe
 | Grounded reports with checked citations | Working live with Gemini |
 | LangGraph workflow with model-chosen searches | Working live with Gemini: two read-only tools, fixed steps, no loops |
 | Saved investigations, including failed runs | Working |
+| Background jobs (RQ + Redis) with live progress | Working locally; container setup not yet run |
 | Evaluation | 10 cases plus 2 unseen ones, run live: see [evals/RESULTS.md](evals/RESULTS.md) |
 | Docker Compose | Working locally: database and one app container |
 | Hosted demo | Ready to deploy, not deployed yet |
@@ -34,12 +35,21 @@ flowchart LR
   UI[React] -->|JSON| API[Flask routes]
   API --> S[Services]
   S --> DB[(PostgreSQL + pgvector)]
-  S --> G[LangGraph workflow]
+  S -->|investigation id| Q[(Redis queue)]
+  Q --> W[RQ worker]
+  W --> G[LangGraph workflow]
+  W -->|progress and result| DB
   G --> T[Two read-only search tools]
   T --> DB
   G -->|choose searches, write report| M[Gemini chat]
   T -->|embed query| E[Gemini embeddings]
 ```
+
+An investigation runs in the background. The API saves it as `queued`, puts only its id on the queue and
+replies at once. The worker claims it, records each step and saves the outcome, and the browser asks for the
+record every second until it is finished. The database is the source of truth: a run still unfinished after
+10 minutes (worker killed, or Redis data lost) is marked `failed`. Jobs are not retried automatically,
+because every run uses AI quota.
 
 ## Quick start with Docker
 
@@ -49,13 +59,16 @@ docker compose up --build -d --wait          # then open http://127.0.0.1:8080
 docker compose down                          # stop; add -v to also delete the data
 ```
 
-This runs PostgreSQL and one app container, in which gunicorn serves the API and the built React app. On
-startup it applies migrations and adds demo data, including three example reports saved from live Gemini
+This runs PostgreSQL, Redis, the app container (gunicorn serves the API and the built React app) and a worker
+container from the same image. On
+startup the app applies migrations and adds demo data, including three example reports saved from live Gemini
 runs (so they name Gemini even in mock mode). The database is separate from the development setup below. Tested on one Intel Mac with Docker Desktop.
 
 ## Free hosting (Render and Neon)
 
-`render.yaml` describes one free Render web service built from the same `Dockerfile`. The database is a
+`render.yaml` describes one free Render web service built from the same `Dockerfile`, plus a free Key Value
+(Redis-compatible) store. Render's free plan has no worker service, so `start.sh` runs the worker inside the web
+container. Whether both fit in its 512 MB has not been measured yet. The database is a
 free Neon project. Render asks for three values, which are never stored in this repository:
 
 | Value | Where it comes from |
@@ -87,6 +100,13 @@ uv run flask --app app seed                  # synthetic demo data; safe to repe
 uv run flask --app app run --debug --port 5001
 ```
 
+Investigations also need Redis and the worker. With Docker available:
+
+```bash
+docker run --rm -d -p 127.0.0.1:6379:6379 redis:7-alpine
+uv run python worker.py                      # in a second terminal, from backend/
+```
+
 Try it: `curl http://127.0.0.1:5001/api/health`
 
 ### AI provider
@@ -115,12 +135,12 @@ echo "System.Data.SqlClient.SqlException: Execution Timeout Expired." |
 The model may only refer to evidence by id. The server rejects unknown ids and copies the excerpts
 from the database. This shows that a citation is real, not that it proves the suggested cause.
 
-Through the API, which also saves the result (allow up to about 2.5 minutes if Gemini is struggling):
+Through the API, which queues the run, replies `202` with `"status": "queued"`, and saves the result:
 
 ```bash
 curl -X POST http://127.0.0.1:5001/api/investigations -H 'Content-Type: application/json' \
   -d '{"error_log": "SqlException: Execution Timeout Expired.", "service": "OrderService"}'
-curl http://127.0.0.1:5001/api/investigations        # history; add /<id> for the full report
+curl http://127.0.0.1:5001/api/investigations        # history; add /<id> for status and the report
 ```
 
 ```mermaid
@@ -166,6 +186,6 @@ cd backend && uv run python ../evals/run.py my-run      # writes ../evals/runs/m
   is shared, not per person.
 - Reports are suggestions. Citations are checked to be real, not to support the claim.
 - Vector search always returns its nearest chunks, even when nothing relevant is stored.
-- An investigation holds its request open, for up to about 2.5 minutes if the AI provider is slow.
+- One worker runs one investigation at a time, so others wait in the queue.
 - The Gemini free tier was unreliable in testing: one run lost 7 of 10 cases to provider errors.
 - Azure OpenAI is not integrated. There are no automated frontend tests.
