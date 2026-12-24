@@ -21,7 +21,7 @@ user accounts: run it locally, or host it behind the shared access code describe
 | Background jobs (RQ + Redis) with live progress | Working locally and in Docker Compose with the mock AI |
 | Evaluation | 10 cases plus 2 unseen ones, run live: see [evals/RESULTS.md](evals/RESULTS.md) |
 | Docker Compose | Working with Redis and a worker service, tested with the mock AI |
-| Hosted demo | Ready to deploy, not deployed yet |
+| Hosted demo | Live at [incidentiq-s1z4.onrender.com](https://incidentiq-s1z4.onrender.com) on Render and Neon. Needs an access code, and takes about a minute to wake up when idle. Runs the version from before background jobs |
 
 ![Investigation report written with Gemini, with cited evidence](docs/screenshots/report.png)
 ![History screen](docs/screenshots/history.png)
