@@ -18,9 +18,9 @@ user accounts: run it locally, or host it behind the shared access code describe
 | Grounded reports with checked citations | Working live with Gemini |
 | LangGraph workflow with model-chosen searches | Working live with Gemini: two read-only tools, fixed steps, no loops |
 | Saved investigations, including failed runs | Working |
-| Background jobs (RQ + Redis) with live progress | Working locally; container setup not yet run |
+| Background jobs (RQ + Redis) with live progress | Working locally and in Docker Compose with the mock AI |
 | Evaluation | 10 cases plus 2 unseen ones, run live: see [evals/RESULTS.md](evals/RESULTS.md) |
-| Docker Compose | Updated with Redis and a worker service; not yet run in this form |
+| Docker Compose | Working with Redis and a worker service, tested with the mock AI |
 | Hosted demo | Ready to deploy, not deployed yet |
 
 ![Investigation report written with Gemini, with cited evidence](docs/screenshots/report.png)
@@ -62,15 +62,14 @@ docker compose down                          # stop; add -v to also delete the d
 This runs PostgreSQL, Redis, the app container (gunicorn serves the API and the built React app) and a worker
 container from the same image. On
 startup the app applies migrations and adds demo data, including three example reports saved from live Gemini
-runs (so they name Gemini even in mock mode). The database is separate from the development setup below. The earlier single-container
-setup was tested on one Intel Mac with Docker Desktop; the version with Redis and a worker has not been run yet.
+runs (so they name Gemini even in mock mode). The database is separate from the development setup below. Tested
+with the mock AI on one Intel Mac with Docker Desktop.
 
 ## Free hosting (Render and Neon)
 
 `render.yaml` describes one free Render web service built from the same `Dockerfile`, plus a free Key Value
 (Redis-compatible) store. Render's free plan has no worker service, so `start.sh` runs the worker inside the web
-container. Whether both fit in its 512 MB has not been measured yet. The database is a
-free Neon project. Render asks for three values, which are never stored in this repository:
+container. The database is a free Neon project. Render asks for three values, which are never stored in this repository:
 
 | Value | Where it comes from |
 |---|---|
@@ -83,8 +82,18 @@ code, and on Render the app will not start without one. Browsers do not send the
 server, so the code stays out of request logs. Anyone with the link can read and add data.
 
 `DAILY_INVESTIGATION_LIMIT` (30 in `render.yaml`) caps runs in any 24 hours, to protect the AI quota. A
-free service sleeps when idle: with Render's free CPU and memory limits applied locally, startup took about
-a minute.
+free service sleeps when idle.
+
+The single container was run locally with Render's free limits (512 MB, 0.1 CPU), a new database, the mock AI
+and five queued investigations. All five completed:
+
+| | Plain mock | Gemini libraries also loaded |
+|---|---|---|
+| Peak memory | 232 MB | 364 MB |
+| Time until healthy | 81 s | 116 s |
+
+The second column loads the Gemini client libraries in each process without calling the API. Memory and
+startup time with live Gemini calls have not been measured, and `render.yaml` has not been run on Render.
 
 ## Backend setup
 
