@@ -1,5 +1,6 @@
 import time
 import uuid
+from datetime import UTC, datetime, timedelta
 from collections.abc import Iterator
 
 import pytest
@@ -7,7 +8,7 @@ from flask import Flask
 from flask.testing import FlaskClient
 from redis.exceptions import ConnectionError as RedisConnectionError
 from rq.timeouts import JobTimeoutException
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app import jobs
 from app.ai.chat import MockChat, ToolRequest
@@ -303,3 +304,48 @@ def test_queued_row_can_be_saved(client: FlaskClient, app: Flask) -> None:
     saved = client.get(f"{URL}/{add_row(app)}").json
     assert saved["status"] == "queued"
     assert saved["step"] is None and saved["duration_ms"] is None
+
+
+def minutes_ago(minutes: int) -> datetime:
+    return datetime.now(UTC) - timedelta(minutes=minutes)
+
+
+@pytest.mark.parametrize("status", ["queued", "running"])
+def test_stale_runs_are_marked_interrupted(client: FlaskClient, app: Flask, status: str) -> None:
+    step = "writing_report" if status == "running" else None
+    stale = add_row(app, status=status, step=step, created_at=minutes_ago(11))
+    recent = add_row(app, status=status, created_at=minutes_ago(9))
+    done = add_row(app, status="completed", created_at=minutes_ago(60))
+    listed = {item["id"]: item for item in client.get(URL).json["items"]}
+    saved = listed[str(stale)]
+    assert (saved["status"], saved["error_code"], saved["step"]) == ("failed", "INTERRUPTED", None)
+    assert listed[str(recent)]["status"] == status
+    assert listed[str(done)]["status"] == "completed"
+
+
+def test_reading_one_stale_run_expires_it(client: FlaskClient, app: Flask) -> None:
+    stale = add_row(app, created_at=minutes_ago(11))
+    assert client.get(f"{URL}/{stale}").json["error_code"] == "INTERRUPTED"
+
+
+def test_expired_run_is_skipped_by_worker(client: FlaskClient, app: Flask, use_chat) -> None:
+    use_chat(FailingChat("choose_tools", AssertionError("the model must not be called")))
+    stale = add_row(app, created_at=minutes_ago(11))
+    client.get(URL)
+    with app.app_context():
+        jobs.run_investigation(str(stale))
+    assert client.get(f"{URL}/{stale}").json["error_code"] == "INTERRUPTED"
+
+
+def test_late_finish_does_not_overwrite(stored: FlaskClient, app: Flask, use_chat, work) -> None:
+    class Outlived(MockChat):
+        def write_report(self, system, prompt) -> ModelReport:
+            db.session.execute(update(Investigation).values(created_at=minutes_ago(11)))
+            db.session.commit()
+            investigation_service.expire_stale()
+            return super().write_report(system, prompt)
+
+    use_chat(Outlived())
+    saved = submit(stored, work)
+    assert (saved["status"], saved["error_code"]) == ("failed", "INTERRUPTED")
+    assert saved["result"] is None

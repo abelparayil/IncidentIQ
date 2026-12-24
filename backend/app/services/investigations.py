@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 JOB = "app.jobs.run_investigation"  # by name, because jobs.py imports this module
 JOB_TIMEOUT_SECONDS = 180  # an investigation takes about 2.5 minutes in the worst case
+STALE_AFTER = timedelta(minutes=10)  # unfinished for this long means the job was lost
 
 
 def queue_investigation(
@@ -58,7 +59,7 @@ def run(investigation_id: uuid.UUID, embeddings: EmbeddingProvider, chat: ChatPr
     )
     if not claimed:
         return
-    record = get_investigation(investigation_id)
+    record = db.session.get_one(Investigation, investigation_id)
 
     def save_step(step: str) -> None:
         _update(investigation_id, "running", step=step)
@@ -107,7 +108,25 @@ def _check_daily_limit(limit: int) -> None:
         )
 
 
+def expire_stale() -> None:
+    """Fail runs that no worker will finish, for example after a crash or lost Redis data.
+
+    Checked when runs are read, so nothing extra has to be scheduled.
+    """
+    statement = (
+        update(Investigation)
+        .where(
+            Investigation.status.in_(("queued", "running")),
+            Investigation.created_at < datetime.now(UTC) - STALE_AFTER,
+        )
+        .values(status="failed", error_code="INTERRUPTED", step=None)
+    )
+    db.session.execute(statement)
+    db.session.commit()
+
+
 def list_investigations(query: ListQuery) -> list[Investigation]:
+    expire_stale()
     statement = (
         select(Investigation)
         .order_by(Investigation.created_at.desc(), Investigation.id)
@@ -117,6 +136,7 @@ def list_investigations(query: ListQuery) -> list[Investigation]:
 
 
 def get_investigation(investigation_id: uuid.UUID) -> Investigation:
+    expire_stale()
     record = db.session.get(Investigation, investigation_id)
     if record is None:
         raise NotFoundError("Investigation not found")
