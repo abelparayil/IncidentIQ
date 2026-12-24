@@ -21,7 +21,7 @@ user accounts: run it locally, or host it behind the shared access code describe
 | Background jobs (RQ + Redis) with live progress | Working locally and in Docker Compose with the mock AI |
 | Evaluation | 10 cases plus 2 unseen ones, run live: see [evals/RESULTS.md](evals/RESULTS.md) |
 | Docker Compose | Working with Redis and a worker service, tested with the mock AI |
-| Hosted demo | Live at [incidentiq-s1z4.onrender.com](https://incidentiq-s1z4.onrender.com) on Render and Neon. Needs an access code, and takes about a minute to wake up when idle. Runs the version from before background jobs |
+| Hosted demo | Live at [incidentiq-s1z4.onrender.com](https://incidentiq-s1z4.onrender.com) on Render and Neon. Needs an access code, and takes about a minute to wake up when idle |
 
 ![Investigation report written with Gemini, with cited evidence](docs/screenshots/report.png)
 ![History screen](docs/screenshots/history.png)
@@ -93,8 +93,8 @@ and five queued investigations. All five completed:
 | Time until healthy | 81 s | 116 s |
 
 The second column loads the Gemini client libraries in each process without calling the API. Memory and
-startup time with live Gemini calls have not been measured, and this version of `render.yaml` has
-not been run on Render.
+startup time with live Gemini calls have not been measured, although the
+hosted demo does deploy from this `render.yaml`.
 
 ## Backend setup
 
