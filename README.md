@@ -93,7 +93,8 @@ and five queued investigations. All five completed:
 | Time until healthy | 81 s | 116 s |
 
 The second column loads the Gemini client libraries in each process without calling the API. Memory and
-startup time with live Gemini calls have not been measured, and `render.yaml` has not been run on Render.
+startup time with live Gemini calls have not been measured, and this version of `render.yaml` has
+not been run on Render.
 
 ## Backend setup
 
