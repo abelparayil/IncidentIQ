@@ -163,3 +163,23 @@ def test_invalid_input_is_rejected_and_not_saved(client: FlaskClient, body: dict
 
 def test_unknown_investigation_returns_404(client: FlaskClient) -> None:
     assert client.get(f"{URL}/{uuid.uuid4()}").status_code == 404
+
+
+def steps(app: Flask) -> list[str]:
+    seen: list[str] = []
+    with app.app_context():
+        investigate(LOG, None, MockEmbeddings(), MockChat(), on_step=seen.append)
+    return seen
+
+
+def test_steps_are_reported_in_order(stored: FlaskClient, app: Flask) -> None:
+    assert steps(app) == [
+        "choosing_searches",
+        "searching_runbooks",
+        "searching_incidents",
+        "writing_report",
+    ]
+
+
+def test_no_evidence_skips_writing_step(client: FlaskClient, app: Flask) -> None:
+    assert "writing_report" not in steps(app)

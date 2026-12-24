@@ -1,6 +1,7 @@
 """The only two actions the model can request. Both are read-only searches."""
 
 import time
+from collections.abc import Callable
 from typing import Annotated
 
 from langchain_core.tools import StructuredTool
@@ -20,6 +21,7 @@ from app.schemas import NoNul, OptionalShortText, RequestModel
 KNOWLEDGE_BASE = "search_knowledge_base"
 SIMILAR_INCIDENTS = "search_similar_incidents"
 MAX_REQUESTS = 10  # how many requests we even look at; at most one per tool is run
+STEPS = {KNOWLEDGE_BASE: "searching_runbooks", SIMILAR_INCIDENTS: "searching_incidents"}
 
 Query = Annotated[str, Field(min_length=1, max_length=MAX_QUERY_CHARS), NoNul]
 
@@ -56,7 +58,9 @@ def build_tools(embeddings: EmbeddingProvider) -> dict[str, StructuredTool]:
 
 
 def run_tools(
-    requests: list[ToolRequest], tools: dict[str, StructuredTool]
+    requests: list[ToolRequest],
+    tools: dict[str, StructuredTool],
+    on_step: Callable[[str], None] = lambda step: None,
 ) -> tuple[list[Evidence], list[ToolTrace]]:
     """Run each tool at most once. Bad requests are recorded and skipped, not fatal."""
     found: dict[str, Evidence] = {}
@@ -71,6 +75,8 @@ def run_tools(
             continue
         started = time.perf_counter()
         try:
+            tool.args_schema.model_validate(request.args)
+            on_step(STEPS[name])
             results = tool.invoke(request.args)  # validates args against the schema first
         except ValidationError:
             trace.append(ToolTrace(tool=name, outcome="invalid_arguments"))
