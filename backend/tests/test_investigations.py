@@ -11,6 +11,8 @@ from app.ai.report import ModelReport, Report
 from app.ai.tools import KNOWLEDGE_BASE, SIMILAR_INCIDENTS
 from app.ai.workflow import investigate
 from app.errors import InvalidModelOutputError, ProviderUnavailableError
+from app.extensions import db
+from app.models import Investigation
 
 URL = "/api/investigations"
 LOG = "SqlException: Execution Timeout Expired"
@@ -183,3 +185,18 @@ def test_steps_are_reported_in_order(stored: FlaskClient, app: Flask) -> None:
 
 def test_no_evidence_skips_writing_step(client: FlaskClient, app: Flask) -> None:
     assert "writing_report" not in steps(app)
+
+
+def add_row(app: Flask, **values) -> uuid.UUID:
+    fields = {"error_log": LOG, "status": "queued", "chat_model": "m", "prompt_version": "v"}
+    with app.app_context():
+        row = Investigation(**fields | values)
+        db.session.add(row)
+        db.session.commit()
+        return row.id
+
+
+def test_queued_row_can_be_saved(client: FlaskClient, app: Flask) -> None:
+    saved = client.get(f"{URL}/{add_row(app)}").json
+    assert saved["status"] == "queued"
+    assert saved["step"] is None and saved["duration_ms"] is None

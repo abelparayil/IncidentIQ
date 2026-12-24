@@ -66,7 +66,8 @@ class Investigation(db.Model):
     __tablename__ = "investigations"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('completed', 'insufficient_evidence', 'failed')", name="status"
+            "status IN ('queued', 'running', 'completed', 'insufficient_evidence', 'failed')",
+            name="status",
         ),
     )
 
@@ -75,12 +76,13 @@ class Investigation(db.Model):
     environment: Mapped[str | None] = mapped_column(String(100))
     error_log: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(30))
+    step: Mapped[str | None] = mapped_column(String(30))  # progress while running
     # A snapshot, evidence text included, so old reports survive later data changes.
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     error_code: Mapped[str | None] = mapped_column(String(50))
     chat_model: Mapped[str] = mapped_column(String(100))
     prompt_version: Mapped[str] = mapped_column(String(20))
-    duration_ms: Mapped[int]
+    duration_ms: Mapped[int | None]  # null until the run ends
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     @property
