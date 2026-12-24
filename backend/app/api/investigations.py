@@ -1,4 +1,4 @@
-"""Investigation routes. POST is synchronous: it returns when the report is ready."""
+"""Investigation routes. POST queues the work; a worker process does it."""
 
 import uuid
 
@@ -18,10 +18,10 @@ def _to_json(record: Investigation) -> dict[str, object]:
 @bp.post("")
 def create_investigation() -> tuple[dict[str, object], int]:
     data = InvestigationCreate.model_validate(request.get_json())
-    ai = current_app.extensions
+    ext = current_app.extensions
     limit = current_app.config.get("DAILY_INVESTIGATION_LIMIT")
-    record = service.create_investigation(data, ai["embeddings"], ai["chat"], limit)
-    return _to_json(record), 201
+    record = service.queue_investigation(data, ext["chat"].model, ext["queue"], limit)
+    return _to_json(record), 202  # accepted: poll GET /<id> for progress
 
 
 @bp.get("")

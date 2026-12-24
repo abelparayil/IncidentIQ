@@ -32,7 +32,7 @@ def test_access_code_protects_everything_but_health(client: FlaskClient, setting
 
 def test_daily_limit_stops_new_runs_only(client: FlaskClient, settings) -> None:
     settings(DAILY_INVESTIGATION_LIMIT=1)
-    assert client.post(URL, json={"error_log": "first"}).status_code == 201
+    assert client.post(URL, json={"error_log": "first"}).status_code == 202
     response = client.post(URL, json={"error_log": "second"})
     assert response.status_code == 429
     assert response.json["error"]["code"] == "DAILY_LIMIT_REACHED"

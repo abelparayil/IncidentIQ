@@ -41,6 +41,11 @@ class DailyLimitError(AppError):
     code = "DAILY_LIMIT_REACHED"
 
 
+class QueueUnavailableError(AppError):
+    status = 503
+    code = "QUEUE_UNAVAILABLE"
+
+
 class ProviderUnavailableError(AppError):
     status = 503
     code = "PROVIDER_UNAVAILABLE"
