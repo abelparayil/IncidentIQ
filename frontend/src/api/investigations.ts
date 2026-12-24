@@ -6,7 +6,18 @@ export interface InvestigationInput {
   environment: string | null;
 }
 
-export type InvestigationStatus = "completed" | "insufficient_evidence" | "failed";
+export type InvestigationStatus =
+  "queued" | "running" | "completed" | "insufficient_evidence" | "failed";
+
+export type InvestigationStep =
+  "choosing_searches" | "searching_runbooks" | "searching_incidents" | "writing_report";
+
+/** Queued and running investigations will still change; the other statuses are final. */
+export function isUnfinished(item: { status: InvestigationStatus }): boolean {
+  return item.status === "queued" || item.status === "running";
+}
+
+export const POLL_MS = 1000;
 
 export interface InvestigationSummary {
   id: string;
@@ -14,9 +25,12 @@ export interface InvestigationSummary {
   environment: string | null;
   log_preview: string;
   status: InvestigationStatus;
+  /** What the worker is doing now; null unless running. */
+  step: InvestigationStep | null;
   error_code: string | null;
   chat_model: string;
-  duration_ms: number;
+  /** null until the run ends. */
+  duration_ms: number | null;
   created_at: string;
 }
 
@@ -57,12 +71,9 @@ export interface Report {
 export interface Investigation extends InvestigationSummary {
   error_log: string;
   prompt_version: string;
-  /** null when the investigation failed. */
+  /** null until the run finishes, and when it failed. */
   result: Report | null;
 }
-
-// Longer than the backend's worst case (about 2.5 minutes with its own timeouts and retries).
-const TIMEOUT_MS = 180_000;
 
 export async function listInvestigations(): Promise<InvestigationSummary[]> {
   const { items } = await apiRequest<{ items: InvestigationSummary[] }>("/investigations");
@@ -78,6 +89,5 @@ export function createInvestigation(input: InvestigationInput): Promise<Investig
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 }

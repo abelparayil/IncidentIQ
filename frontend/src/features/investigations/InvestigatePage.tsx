@@ -14,7 +14,7 @@ export function InvestigatePage() {
   const isSubmitting = useRef(false);
   const investigate = useMutation({
     mutationFn: createInvestigation,
-    // Runs even if the user has left this page. Failed runs are saved too, hence onSettled.
+    // Runs even if the user has left this page. A rejected run can be saved too, hence onSettled.
     onSettled: () => {
       isSubmitting.current = false;
       return queryClient.invalidateQueries({ queryKey: ["investigations"], exact: true });
@@ -35,7 +35,7 @@ export function InvestigatePage() {
         environment: text("environment") || null,
       },
       {
-        // Skipped if the user has left this page, so a late result never pulls them back.
+        // Skipped if the user has left this page, so a late reply never pulls them back.
         onSuccess: (saved) => {
           queryClient.setQueryData(["investigations", saved.id], saved);
           navigate(`/history/${saved.id}`);
@@ -65,14 +65,8 @@ export function InvestigatePage() {
           </p>
         )}
         <button type="submit" disabled={investigate.isPending}>
-          {investigate.isPending ? "Investigating…" : "Investigate"}
+          {investigate.isPending ? "Submitting…" : "Investigate"}
         </button>
-        {investigate.isPending && (
-          <p role="status">
-            Searching and writing the report. This usually takes under 10 seconds, but can take up
-            to 3 minutes if the AI model is busy.
-          </p>
-        )}
       </form>
     </section>
   );
