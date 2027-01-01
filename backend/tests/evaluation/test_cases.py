@@ -4,7 +4,7 @@ import pytest
 from builders import make_case
 from pydantic import ValidationError
 
-from app.seeding import SEEDS
+from app.seeding import load_seeds
 from evaluation.cases import inputs_hash, load_cases
 
 
@@ -24,7 +24,7 @@ def test_evidence_must_fit_the_expected_status(status: str, evidence: list[str])
 
 
 def test_real_cases_only_expect_sources_that_are_seeded() -> None:
-    seeds = json.loads((SEEDS / "demo.json").read_text(encoding="utf-8"))
+    seeds = load_seeds()
     known = {item["code"] for item in seeds["incidents"]}
     known |= {item["title"].split(" ")[0] for item in seeds["documents"]}
     expected = {code for case in load_cases() for code in case.expected_evidence}

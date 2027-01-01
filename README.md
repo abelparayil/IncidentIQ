@@ -189,8 +189,12 @@ uv run ruff check . && uv run ruff format --check .
 ## Evaluation (uses live AI quota)
 
 ```bash
-cd backend && uv run python ../evals/run.py my-run      # writes ../evals/runs/my-run.json
+cd backend
+uv run python -m evaluation run my-run      # each case 5 times; saved in ../evals/runs/my-run/
 ```
+
+The database must hold exactly the seed data, indexed with the same `AI_PROVIDER`. Each result is saved as it
+finishes. If the quota runs out the run stops, and the same command continues it later.
 
 ## Limitations
 

@@ -15,8 +15,13 @@ from app.services import documents, incidents
 SEEDS = Path(__file__).resolve().parent.parent / "seeds"
 
 
+def load_seeds() -> dict[str, list[dict]]:
+    """The synthetic incidents and documents, as written in the seed file."""
+    return json.loads((SEEDS / "demo.json").read_text(encoding="utf-8"))
+
+
 def seed_all(embeddings: EmbeddingProvider) -> int:
-    data = json.loads((SEEDS / "demo.json").read_text(encoding="utf-8"))
+    data = load_seeds()
     added = 0
     for item in data["incidents"]:
         added += _added(incidents.create_incident, IncidentCreate(**item))
