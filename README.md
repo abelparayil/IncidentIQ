@@ -191,6 +191,8 @@ uv run ruff check . && uv run ruff format --check .
 ```bash
 cd backend
 uv run python -m evaluation run my-run      # each case 5 times; saved in ../evals/runs/my-run/
+uv run python -m evaluation label my-run    # grade a sample of the reports by hand
+uv run python -m evaluation summary my-run  # scores, time and tokens as Markdown
 ```
 
 The database must hold exactly the seed data, indexed with the same `AI_PROVIDER`. Each result is saved as it

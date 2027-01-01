@@ -29,11 +29,7 @@ def render_summary(
 ) -> str:
     """Case scores use the judge's grades once there are any, because a person grades a sample."""
     grades = judge or human
-    scored = [
-        (case, score_case(case.id, settings.repeats, attempts, grades))
-        for case in cases
-        if case.id in settings.case_ids
-    ]
+    scored = [(case, score_case(case.id, settings.repeats, attempts, grades)) for case in cases]
     lines = [
         f"Chat model {settings.chat_model}, embeddings {settings.embedding_model}, "
         f"prompt v{settings.prompt_version}, {settings.repeats} runs per case. "

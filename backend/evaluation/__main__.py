@@ -8,9 +8,10 @@ from dotenv import load_dotenv
 
 from app import create_app
 from app.ai.prompts import PROMPT_VERSION
-from evaluation.cases import EVALS, Split, inputs_hash, load_cases
+from evaluation.cases import EVALS, Case, Split, inputs_hash, load_cases
 from evaluation.fingerprint import quality_fingerprint
-from evaluation.records import Attempt, RunStore, Settings, SettingsChanged
+from evaluation.labelling import choose_sample, label_attempt
+from evaluation.records import Attempt, GradeRecord, RunStore, Settings, SettingsChanged
 from evaluation.runner import CorpusMismatch, check_corpus, run_attempts
 from evaluation.summary import render_summary
 
@@ -90,20 +91,44 @@ def run(store: RunStore, repeats: int, split: str, limit: int | None, pause: flo
 
 @cli.command()
 @run_label
+@click.option("--size", default=30, show_default=True, type=click.IntRange(min=1))
+def label(store: RunStore, size: int) -> None:
+    """Grade a sample of reports by hand. Saved one at a time: stop with Ctrl+C, then rerun."""
+    settings, cases = _saved_run(store)
+    attempts = store.attempts()
+    finished = sum(not attempt.is_outage for attempt in attempts.values())
+    if finished < (expected := len(cases) * settings.repeats):
+        # Later attempts would change which reports belong to the sample.
+        raise click.ClickException(f"Finish the run first: {finished} of {expected} attempts done")
+    by_id = {case.id: case for case in cases}
+    sample = choose_sample(attempts, size)
+    labelled = store.grades("human")
+    for number, attempt in enumerate(sample, start=1):
+        if attempt.key in labelled:
+            continue
+        click.echo(f"\nReport {number} of {len(sample)}")
+        grade = label_attempt(by_id[attempt.case_id], attempt)
+        store.add_grade("human", GradeRecord(key=attempt.key, grader="human", grade=grade))
+    click.echo(f"All {len(sample)} reports are graded")
+
+
+@cli.command()
+@run_label
 def summary(store: RunStore) -> None:
     """Print a run's scores and measurements as Markdown."""
-    settings = _saved_settings(store)
-    click.echo(
-        render_summary(
-            settings, load_cases(), store.attempts(), store.grades("human"), store.grades("judge")
-        )
-    )
+    settings, cases = _saved_run(store)
+    human, judge = store.grades("human"), store.grades("judge")
+    click.echo(render_summary(settings, cases, store.attempts(), human, judge))
 
 
-def _saved_settings(store: RunStore) -> Settings:
+def _saved_run(store: RunStore) -> tuple[Settings, list[Case]]:
     if not store.settings_file.exists():
         raise click.ClickException(f"There is no run called {store.folder.name}")
-    return store.settings()
+    settings = store.settings()
+    cases = [case for case in load_cases() if case.id in settings.case_ids]
+    if inputs_hash(cases) != settings.inputs_hash:
+        raise click.ClickException("The cases have changed since this run, so it is out of date")
+    return settings, cases
 
 
 def _show(attempt: Attempt) -> None:
