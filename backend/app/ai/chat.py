@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from typing import Any, NamedTuple, Protocol
 
 from langchain_core.tools import BaseTool
+from pydantic import BaseModel
 
 from app.ai.report import Hypothesis, ModelReport
 from app.errors import InvalidModelOutputError, ProviderUnavailableError
@@ -30,6 +31,14 @@ class ChatProvider(Protocol):
     ) -> list[ToolRequest]: ...
 
     def write_report(self, system: str, prompt: str) -> ModelReport: ...
+
+
+class StructuredWriter(Protocol):
+    """Fills in any schema. ChatProvider is only what an investigation needs."""
+
+    model: str
+
+    def write[T: BaseModel](self, system: str, prompt: str, schema: type[T]) -> T: ...
 
 
 class MockChat:
@@ -72,8 +81,6 @@ class GeminiChat:
             max_retries=2,  # total attempts, so one retry. The free tier often returns a brief 503.
             max_output_tokens=MAX_OUTPUT_TOKENS,
         )
-        # The provider constrains output to this schema, and Pydantic then validates it here.
-        self._report_writer = self._client.with_structured_output(ModelReport, method="json_schema")
 
     def choose_tools(self, system: str, prompt: str, tools: list[BaseTool]) -> list[ToolRequest]:
         with _translate_errors():
@@ -85,11 +92,16 @@ class GeminiChat:
         return requests + bad
 
     def write_report(self, system: str, prompt: str) -> ModelReport:
+        return self.write(system, prompt, ModelReport)
+
+    def write[T: BaseModel](self, system: str, prompt: str, schema: type[T]) -> T:
+        # The provider constrains output to this schema, and Pydantic then validates it here.
+        writer = self._client.with_structured_output(schema, method="json_schema")
         with _translate_errors():
-            report = self._report_writer.invoke([("system", system), ("human", prompt)])
-        if not isinstance(report, ModelReport):  # e.g. an empty or blocked response
-            raise InvalidModelOutputError("The AI model returned no report")
-        return report
+            result = writer.invoke([("system", system), ("human", prompt)])
+        if not isinstance(result, schema):  # e.g. an empty or blocked response
+            raise InvalidModelOutputError("The AI model returned no usable answer")
+        return result
 
 
 @contextmanager
