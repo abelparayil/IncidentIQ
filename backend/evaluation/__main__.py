@@ -12,6 +12,7 @@ from evaluation.cases import EVALS, Split, inputs_hash, load_cases
 from evaluation.fingerprint import quality_fingerprint
 from evaluation.records import Attempt, RunStore, Settings, SettingsChanged
 from evaluation.runner import CorpusMismatch, check_corpus, run_attempts
+from evaluation.summary import render_summary
 
 
 def _store(context: click.Context, parameter: click.Parameter, label: str) -> RunStore:
@@ -85,6 +86,24 @@ def run(store: RunStore, repeats: int, split: str, limit: int | None, pause: flo
             f"Continue with: uv run python -m evaluation run {label} "
             f"--repeats {repeats} --split {split}"
         )
+
+
+@cli.command()
+@run_label
+def summary(store: RunStore) -> None:
+    """Print a run's scores and measurements as Markdown."""
+    settings = _saved_settings(store)
+    click.echo(
+        render_summary(
+            settings, load_cases(), store.attempts(), store.grades("human"), store.grades("judge")
+        )
+    )
+
+
+def _saved_settings(store: RunStore) -> Settings:
+    if not store.settings_file.exists():
+        raise click.ClickException(f"There is no run called {store.folder.name}")
+    return store.settings()
 
 
 def _show(attempt: Attempt) -> None:
