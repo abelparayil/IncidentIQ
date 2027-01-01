@@ -1,5 +1,6 @@
 """Turn a run's records into the numbers and Markdown used in RESULTS.md."""
 
+from collections import Counter
 from statistics import median
 from typing import NamedTuple, get_args
 
@@ -37,6 +38,9 @@ def render_summary(
         "",
         *_split_table(scored),
         "",
+        f"{len(grades)} of {sum(1 for item in attempts.values() if item.report)} reports graded. "
+        f"A case needs all {settings.repeats} of its runs for a verdict.",
+        "",
         *_case_table(scored),
         "",
         f"Problems found in {len(grades)} graded report(s):",
@@ -49,13 +53,16 @@ def render_summary(
 
 
 def _split_table(scored: list[tuple[Case, CaseScore]]) -> list[str]:
-    lines = ["| Cases | Passed | Good reports |", "|---|---|---|"]
+    lines = ["| Cases | Passed | Failed | Incomplete | Good reports |", "|---|---|---|---|---|"]
     for split in get_args(Split):
         scores = [score for case, score in scored if case.split == split]
         if scores:
-            passed = sum(score.verdict == "pass" for score in scores)
+            verdicts = Counter(score.verdict for score in scores)
             good, total = sum(s.good for s in scores), sum(s.total for s in scores)
-            lines.append(f"| {split} | {passed} of {len(scores)} | {good} of {total} |")
+            lines.append(
+                f"| {split} | {verdicts['pass']} | {verdicts['fail']} | {verdicts['incomplete']} "
+                f"| {good} of {total} |"
+            )
     return lines
 
 

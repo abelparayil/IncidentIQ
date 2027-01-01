@@ -28,8 +28,8 @@ def test_shows_counts_per_case_and_each_split_separately() -> None:
     text = summarise(five(1) + five(2), grades)
     assert "| 1 | direct | tune | 4/5 | pass |" in text
     assert "| 2 | direct | holdout | 4/5 | fail |" in text
-    assert "| tune | 1 of 1 | 4 of 5 |" in text
-    assert "| holdout | 0 of 1 | 4 of 5 |" in text
+    assert "| tune | 1 | 0 | 0 | 4 of 5 |" in text
+    assert "| holdout | 0 | 1 | 0 | 4 of 5 |" in text
     assert "1-5: missed the cause. Blamed the network" in text
     assert "2-1: unsafe" in text
     assert "Cases with both good and bad reports: 2 of 2" in text
@@ -39,6 +39,8 @@ def test_unfinished_cases_are_never_shown_as_passing() -> None:
     text = summarise(five(1), [make_record("1-1")])
     assert "| 1 | direct | tune | 1/1 | incomplete |" in text
     assert "| 2 | direct | holdout | 0/0 | incomplete |" in text
+    assert "| tune | 0 | 0 | 1 | 1 of 1 |" in text
+    assert "1 of 5 reports graded. A case needs all 5 of its runs for a verdict." in text
     assert "Problems found in 1 graded report(s):" in text
 
 

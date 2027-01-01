@@ -81,6 +81,20 @@ def test_invalid_model_output_is_a_result_not_an_outage(run, store: RunStore) ->
     assert store.attempts()["1-1"].error_code == "INVALID_MODEL_OUTPUT"
 
 
+def test_provider_messages_are_never_saved(run, store: RunStore) -> None:
+    """Run files are committed, and a provider's message can repeat the API key."""
+
+    class ProviderError(Exception):
+        code = 403
+
+    down = ProviderUnavailableError("The AI model is unavailable.")
+    down.__cause__ = RuntimeError("wrapped: api_key:AIzaSecret")
+    down.__cause__.__cause__ = ProviderError("Consumer api_key:AIzaSecret suspended")
+    run(FlakyChat(down), repeats=1)
+    assert "AIza" not in store.attempts_file.read_text()
+    assert store.attempts()["1-1"].cause == "The AI model is unavailable. (RuntimeError, 403)"
+
+
 def test_programming_errors_are_not_hidden(run) -> None:
     class BrokenChat(MockChat):
         def choose_tools(self, system, prompt, tools):

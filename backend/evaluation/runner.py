@@ -76,8 +76,7 @@ def _run_once(
             report = investigate(case.error_log, case.service, embeddings, chat)
         except AppError as exc:
             db.session.rollback()
-            source = exc.__cause__ or exc
-            error_code, cause = exc.code, f"{type(source).__name__}: {str(source)[:200]}"
+            error_code, cause = exc.code, _describe(exc)
     return Attempt(
         case_id=case.id,
         repeat=repeat,
@@ -88,6 +87,23 @@ def _run_once(
         error_code=error_code,
         cause=cause,
     )
+
+
+def _describe(error: AppError) -> str:
+    """Our own message, plus the provider's error type and HTTP code but never its text.
+
+    Run files are committed, and a provider's message can repeat the API key.
+    """
+    source = error.__cause__
+    if source is None:
+        return error.message
+    details = [type(source).__name__]
+    while source:
+        if isinstance(code := getattr(source, "code", None), int):
+            details.append(str(code))
+            break
+        source = source.__cause__
+    return f"{error.message} ({', '.join(details)})"
 
 
 def check_corpus(embeddings: EmbeddingProvider) -> None:
