@@ -3,8 +3,9 @@
 A small qualitative check on synthetic data, not a benchmark. Run on 2026-12-20 with live Gemini:
 `gemini-3.5-flash-lite` for chat and `gemini-embedding-001` (768 dimensions) for embeddings. Each case ran once per prompt version, so results can vary.
 
-- `cases.json` holds the inputs and expectations. `runs/` holds every raw report.
-- `run.py` records facts: status, evidence found and cited, time.
+- `cases.json` holds the inputs and expectations. `runs/archive/` holds every raw report described here.
+- The script used then recorded facts: status, evidence found and cited, time. `backend/evaluation/` has
+  since replaced it, and no results from the new version are included here yet.
 - "Good" below is a judgement by Claude, the AI assistant used to build this project, from reading
   each report against its expectation. No independent person has reviewed it yet.
 

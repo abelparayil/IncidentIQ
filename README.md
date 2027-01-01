@@ -19,7 +19,7 @@ user accounts: run it locally, or host it behind the shared access code describe
 | LangGraph workflow with model-chosen searches | Working live with Gemini: two read-only tools, fixed steps, no loops |
 | Saved investigations, including failed runs | Working |
 | Background jobs (RQ + Redis) with live progress | Working locally and in Docker Compose with the mock AI |
-| Evaluation | 10 cases plus 2 unseen ones, run live: see [evals/RESULTS.md](evals/RESULTS.md) |
+| Evaluation | 12 cases, run live: see [evals/RESULTS.md](evals/RESULTS.md) |
 | Docker Compose | Working with Redis and a worker service, tested with the mock AI |
 | Hosted demo | Live at [incidentiq-s1z4.onrender.com](https://incidentiq-s1z4.onrender.com) on Render and Neon. Needs an access code, and takes about a minute to wake up when idle |
 
@@ -189,8 +189,17 @@ uv run ruff check . && uv run ruff format --check .
 ## Evaluation (uses live AI quota)
 
 ```bash
-cd backend && uv run python ../evals/run.py my-run      # writes ../evals/runs/my-run.json
+cd backend
+uv run python -m evaluation run my-run      # each case 5 times; saved in ../evals/runs/my-run/
+uv run python -m evaluation label my-run    # grade a sample of the reports by hand
+uv run python -m evaluation summary my-run  # scores, time and tokens as Markdown
 ```
+
+The database must hold exactly the seed data, indexed with the same `AI_PROVIDER`. If yours has anything else
+in it, create an empty database, set `DATABASE_URL` to it in this terminal, then run
+`uv run flask --app app db upgrade` and `uv run flask --app app seed`. A sample of 30 reports is graded by
+default; add `--size 60` to grade all of them. Each result is saved as it
+finishes. If the quota runs out the run stops, and the same command continues it later.
 
 ## Limitations
 
